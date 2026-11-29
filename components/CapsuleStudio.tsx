@@ -45,6 +45,7 @@ import {
   formatFullDate,
   formatMonth,
   formatPeriodLabel,
+  getLastMonthRange,
   getMonthRange,
   getWeekRange,
   parseDateInput,
@@ -67,6 +68,7 @@ interface ErrorState {
 interface StudioCopy {
   periodWeek: string;
   periodMonth: string;
+  periodLastMonth: string;
   periodCustom: string;
   customHint: string;
 }
@@ -294,12 +296,14 @@ export function CapsuleStudio() {
   const copy: StudioCopy = {
     periodWeek: t('period.week'),
     periodMonth: t('period.month'),
+    periodLastMonth: t('period.lastMonth'),
     periodCustom: t('period.custom'),
     customHint: t('period.customHint'),
   };
 
   const weekLabel = now ? formatPeriodLabel('week', getWeekRange(now), locale) : '';
   const monthLabel = now ? formatMonth(getMonthRange(now).from, locale) : '';
+  const lastMonthLabel = now ? formatMonth(getLastMonthRange(now).from, locale) : '';
   const parsedCustomStart = parseDateInput(customStart);
   const parsedCustomEnd = parseDateInput(customEnd);
   const customLabel =
@@ -712,11 +716,16 @@ export function CapsuleStudio() {
             <legend className="block text-[11px] font-medium uppercase tracking-wider text-muted">
               {t('periodLabel')}
             </legend>
-            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {(
                 [
                   { kind: 'week' as const, title: copy.periodWeek, sub: weekLabel },
                   { kind: 'month' as const, title: copy.periodMonth, sub: monthLabel },
+                  {
+                    kind: 'lastMonth' as const,
+                    title: copy.periodLastMonth,
+                    sub: lastMonthLabel,
+                  },
                   {
                     kind: 'custom' as const,
                     title: copy.periodCustom,
@@ -1098,7 +1107,7 @@ export function CapsuleStudio() {
                 type="button"
                 onClick={() => setSupportPromptVisible(false)}
                 aria-label={t('supportDismiss')}
-                className="shrink-0 rounded p-0.5 text-subtle transition-colors hover:text-fg"
+                className="shrink-0 cursor-pointer rounded p-0.5 text-subtle transition-colors hover:text-fg"
               >
                 ×
               </button>

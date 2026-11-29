@@ -22,7 +22,8 @@
       "week": "最近 7 天",
       "month": "本月",
       "custom": "自定义",
-      "customHint": "自定义日期范围"
+      "customHint": "自定义日期范围",
+      "lastMonth": "上个月"
     },
     "custom": {
       "start": "开始日期",

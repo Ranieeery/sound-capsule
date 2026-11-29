@@ -8,6 +8,7 @@ import {
   formatMonth,
   formatPeriodLabel,
   getCustomRange,
+  getLastMonthRange,
   getMonthRange,
   getWeekRange,
   parseDateInput,
@@ -34,6 +35,22 @@ describe('period ranges', () => {
     expect(range.to).toBe(NOW);
   });
 
+  it('computes the previous calendar month as a complete closed range', () => {
+    const range = getLastMonthRange(NOW);
+    expect(range.from).toEqual(new Date(2026, 9, 1, 0, 0, 0, 0));
+    expect(range.to).toEqual(new Date(2026, 9, 31, 23, 59, 59, 999));
+  });
+
+  it('handles previous-month boundaries across years and leap Februaries', () => {
+    const january = getLastMonthRange(new Date(2027, 0, 15, 12, 0, 0));
+    expect(january.from).toEqual(new Date(2026, 11, 1, 0, 0, 0, 0));
+    expect(january.to).toEqual(new Date(2026, 11, 31, 23, 59, 59, 999));
+
+    const march2024 = getLastMonthRange(new Date(2024, 2, 10, 12, 0, 0));
+    expect(march2024.from).toEqual(new Date(2024, 1, 1, 0, 0, 0, 0));
+    expect(march2024.to).toEqual(new Date(2024, 1, 29, 23, 59, 59, 999));
+  });
+
   it('resolves week, month and custom periods with unix seconds', () => {
     const week = resolvePeriod('week', { now: NOW });
     expect(week.fromUnix).toBe(Math.floor(new Date(2026, 10, 11).getTime() / 1000));
@@ -41,6 +58,11 @@ describe('period ranges', () => {
 
     const month = resolvePeriod('month', { now: NOW });
     expect(month.fromUnix).toBe(Math.floor(new Date(2026, 10, 1).getTime() / 1000));
+
+    const lastMonth = resolvePeriod('lastMonth', { now: NOW });
+    expect(lastMonth.fromUnix).toBe(Math.floor(new Date(2026, 9, 1).getTime() / 1000));
+    expect(lastMonth.toUnix).toBe(Math.floor(new Date(2026, 9, 31, 23, 59, 59, 999).getTime() / 1000));
+    expect(formatPeriodLabel('lastMonth', lastMonth, 'pt')).toContain('outubro');
 
     const custom = resolvePeriod('custom', {
       now: NOW,

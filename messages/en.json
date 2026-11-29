@@ -22,7 +22,8 @@
       "week": "Last 7 days",
       "month": "Current month",
       "custom": "Custom",
-      "customHint": "Date range"
+      "customHint": "Date range",
+      "lastMonth": "Last month"
     },
     "custom": {
       "start": "Start date",

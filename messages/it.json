@@ -22,7 +22,8 @@
       "week": "Ultimi 7 giorni",
       "month": "Mese corrente",
       "custom": "Personalizzato",
-      "customHint": "Intervallo di date"
+      "customHint": "Intervallo di date",
+      "lastMonth": "Mese scorso"
     },
     "custom": {
       "start": "Data di inizio",

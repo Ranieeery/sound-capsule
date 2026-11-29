@@ -22,7 +22,8 @@
       "week": "Letzte 7 Tage",
       "month": "Aktueller Monat",
       "custom": "Benutzerdefiniert",
-      "customHint": "Datumsbereich"
+      "customHint": "Datumsbereich",
+      "lastMonth": "Letzter Monat"
     },
     "custom": {
       "start": "Startdatum",

@@ -15,7 +15,7 @@ export const MAX_DURATION_LOOKUPS = 50;
 
 const MS_PER_DAY = 86_400_000;
 
-export type PeriodKind = 'week' | 'month' | 'custom';
+export type PeriodKind = 'week' | 'month' | 'lastMonth' | 'custom';
 
 export interface DateRange {
   from: Date;
@@ -106,6 +106,15 @@ export function getMonthRange(now: Date = new Date()): DateRange {
   };
 }
 
+/** Full previous calendar month, from its first until its last local day. */
+export function getLastMonthRange(now: Date = new Date()): DateRange {
+  const currentMonthStart = startOfMonth(now);
+  return {
+    from: addMonths(currentMonthStart, -1),
+    to: endOfDay(addDays(currentMonthStart, -1)),
+  };
+}
+
 /**
  * Custom ranges are chosen as calendar dates (from `<input type="date">`).
  * The start is inclusive from 00:00 and the end includes the whole day, but is
@@ -131,6 +140,11 @@ export function resolvePeriod(
 
   if (kind === 'month') {
     const range = getMonthRange(now);
+    return { ...range, kind, fromUnix: toUnixSeconds(range.from), toUnix: toUnixSeconds(range.to) };
+  }
+
+  if (kind === 'lastMonth') {
+    const range = getLastMonthRange(now);
     return { ...range, kind, fromUnix: toUnixSeconds(range.from), toUnix: toUnixSeconds(range.to) };
   }
 
@@ -247,5 +261,7 @@ export function formatFullDate(date: Date, locale: string): string {
  * driven by `Intl`.
  */
 export function formatPeriodLabel(kind: PeriodKind, range: DateRange, locale: string): string {
-  return kind === 'month' ? formatMonth(range.from, locale) : formatDateRange(range, locale);
+  return kind === 'month' || kind === 'lastMonth'
+    ? formatMonth(range.from, locale)
+    : formatDateRange(range, locale);
 }

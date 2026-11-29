@@ -22,7 +22,8 @@
       "week": "7 derniers jours",
       "month": "Mois en cours",
       "custom": "Personnalisé",
-      "customHint": "Plage de dates"
+      "customHint": "Plage de dates",
+      "lastMonth": "Mois dernier"
     },
     "custom": {
       "start": "Date de début",

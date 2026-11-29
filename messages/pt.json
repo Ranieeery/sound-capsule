@@ -22,7 +22,8 @@
       "week": "Última semana",
       "month": "Mês atual",
       "custom": "Personalizado",
-      "customHint": "Intervalo livre"
+      "customHint": "Intervalo livre",
+      "lastMonth": "Mês passado"
     },
     "custom": {
       "start": "Início",

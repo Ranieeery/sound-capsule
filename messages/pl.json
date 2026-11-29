@@ -22,7 +22,8 @@
       "week": "Ostatnie 7 dni",
       "month": "Bieżący miesiąc",
       "custom": "Własny",
-      "customHint": "Dowolny zakres dat"
+      "customHint": "Dowolny zakres dat",
+      "lastMonth": "Poprzedni miesiąc"
     },
     "custom": {
       "start": "Data początkowa",

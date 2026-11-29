@@ -22,7 +22,8 @@
       "week": "過去7日間",
       "month": "今月",
       "custom": "カスタム",
-      "customHint": "任意の日付範囲"
+      "customHint": "任意の日付範囲",
+      "lastMonth": "先月"
     },
     "custom": {
       "start": "開始日",

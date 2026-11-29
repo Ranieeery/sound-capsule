@@ -22,7 +22,8 @@
       "week": "지난 7일",
       "month": "이번 달",
       "custom": "직접 설정",
-      "customHint": "원하는 기간"
+      "customHint": "원하는 기간",
+      "lastMonth": "지난달"
     },
     "custom": {
       "start": "시작일",
