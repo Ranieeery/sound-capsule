@@ -115,6 +115,7 @@
     "note": "Last.fm 公开数据 · Deezer 图片 · 仅在本浏览器保存语言和主题。",
     "disclaimer": "Sound Capsule 与 Last.fm 无关联。",
     "poweredBy": "powered by Last.fm",
-    "creditPrefix": "作者："
+    "creditPrefix": "作者：",
+    "supportNote": "本应用使用 Last.fm API，该 API 现在需要 Pro 订阅。捐赠有助于让应用保持免费。"
   }
 }

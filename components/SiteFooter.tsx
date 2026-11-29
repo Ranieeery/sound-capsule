@@ -36,6 +36,9 @@ export async function SiteFooter() {
               {supportLabel}
             </a>
           </div>
+          <p className="max-w-2xl text-[11px] leading-relaxed text-muted">
+            {t('supportNote')}
+          </p>
         </div>
         <div className="flex flex-col gap-1 sm:items-end">
           <a

@@ -115,6 +115,7 @@
     "note": "Last.fmの公開データ · Deezerの画像 · このブラウザには言語とテーマのみ保存されます。",
     "disclaimer": "Sound CapsuleはLast.fmと提携していません。",
     "poweredBy": "powered by Last.fm",
-    "creditPrefix": "制作:"
+    "creditPrefix": "制作:",
+    "supportNote": "このアプリはLast.fm APIを使用しており、現在はProサブスクリプションが必要です。寄付はアプリを無料で維持するために役立ちます。"
   }
 }

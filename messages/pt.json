@@ -115,7 +115,7 @@
     "note": "Dados públicos do Last.fm · imagens do Deezer · apenas idioma e tema ficam salvos neste navegador.",
     "disclaimer": "Sound Capsule não é afiliado ao Last.fm.",
     "poweredBy": "powered by Last.fm",
-    "creditPrefix": "Criado por"
+    "creditPrefix": "Criado por",
+    "supportNote": "O app usa a API do Last.fm, que agora exige assinatura Pro. Doações ajudam a manter o app gratuito."
   }
 }
-
