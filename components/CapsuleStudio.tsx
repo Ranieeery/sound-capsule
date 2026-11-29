@@ -35,6 +35,7 @@ import {
   type PhotoErrorCode,
 } from '@/lib/localPhoto';
 import { SITE_HOST, SITE_URL } from '@/lib/site';
+import { getSupportLink } from '@/lib/support';
 import { getStudioSession, patchStudioSession, type StudioResultState } from '@/lib/studioSession';
 import {
   MAX_CUSTOM_RANGE_MONTHS,
@@ -175,12 +176,15 @@ export function CapsuleStudio() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<PhotoErrorCode | null>(null);
   const [estimateOpen, setEstimateOpen] = useState(false);
+  const [supportPromptVisible, setSupportPromptVisible] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const estimateRef = useRef<HTMLDetailsElement>(null);
+  const supportPromptShownRef = useRef(false);
+  const support = getSupportLink(locale);
 
   // Dates must be calculated in the visitor's timezone, which only exists after
   // hydration. Rendering them on the server would also bake the build date into
@@ -422,6 +426,7 @@ export function CapsuleStudio() {
 
     setNotice(null);
     setActionError(null);
+    setSupportPromptVisible(false);
 
     const trimmed = normalizeLastfmUsernameInput(username);
     if (trimmed !== username) {
@@ -569,6 +574,7 @@ export function CapsuleStudio() {
       const file = await buildFile();
       triggerDownload(file);
       setNotice(t('actions.downloaded'));
+      offerSupport();
     } catch {
       setActionError(t('actions.exportError'));
     } finally {
@@ -594,6 +600,7 @@ export function CapsuleStudio() {
       if (canShare) {
         try {
           await navigator.share(shareData);
+          offerSupport();
           return;
         } catch (shareError) {
           if (shareError instanceof DOMException && shareError.name === 'AbortError') {
@@ -604,6 +611,7 @@ export function CapsuleStudio() {
 
       triggerDownload(file);
       setNotice(t('actions.shareFallback'));
+      offerSupport();
     } catch {
       setActionError(t('actions.exportError'));
     } finally {
@@ -611,8 +619,13 @@ export function CapsuleStudio() {
     }
   }
 
-  async function handleEmbed() {
-    if (!result || exportState !== 'idle') return;
+  function offerSupport() {
+    if (supportPromptShownRef.current) return;
+    supportPromptShownRef.current = true;
+    setSupportPromptVisible(true);
+  }
+
+  async function handleEmbed() {    if (!result || exportState !== 'idle') return;
 
     setExportState('embedding');
     setActionError(null);
@@ -1073,6 +1086,35 @@ export function CapsuleStudio() {
           </p>
         )}
 
+        {supportPromptVisible && (
+          <div
+            role="status"
+            className="w-full max-w-[320px] rounded-lg border border-line bg-surface p-3 text-xs leading-relaxed text-muted"
+          >
+            <div className="flex items-start gap-2">
+              <SupportIcon />
+              <p className="flex-1">{t('supportPrompt')}</p>
+              <button
+                type="button"
+                onClick={() => setSupportPromptVisible(false)}
+                aria-label={t('supportDismiss')}
+                className="shrink-0 rounded p-0.5 text-subtle transition-colors hover:text-fg"
+              >
+                ×
+              </button>
+            </div>
+            <a
+              href={support.href}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-1 font-medium text-accent underline-offset-2 transition-colors hover:text-fg hover:underline"
+            >
+              {support.label}
+              <ArrowIcon />
+            </a>
+          </div>
+        )}
+
         <details
           ref={estimateRef}
           open={estimateOpen}
@@ -1357,6 +1399,25 @@ function CodeIcon() {
     >
       <polyline points="16 18 22 12 16 6" />
       <polyline points="8 6 2 12 8 18" />
+    </svg>
+  );
+}
+
+function SupportIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="mt-0.5 shrink-0 text-accent"
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
     </svg>
   );
 }

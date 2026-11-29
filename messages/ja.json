@@ -102,7 +102,9 @@
         "unknown": "この写真を使用できませんでした。"
       }
     },
-    "customizeTitle": "カードをカスタマイズ"
+    "customizeTitle": "カードをカスタマイズ",
+    "supportPrompt": "Sound Capsuleが役に立ったら、プロジェクトを支援していただけます。",
+    "supportDismiss": "閉じる"
   },
   "Card": {
     "title": "{period}のサウンドカプセル",

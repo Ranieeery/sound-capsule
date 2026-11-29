@@ -1,13 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server';
+import { getSupportLink } from '@/lib/support';
 
 export async function SiteFooter() {
   const t = await getTranslations('Footer');
   const locale = await getLocale();
-  const isBrazilianPortuguese = locale === 'pt';
-  const supportHref = isBrazilianPortuguese
-    ? 'https://livepix.gg/ranieeery'
-    : 'https://ko-fi.com/raniery';
-  const supportLabel = isBrazilianPortuguese ? 'Apoie com Pix' : 'Ko-fi';
+  const support = getSupportLink(locale);
 
   return (
     <footer className="mt-4 border-t border-line/80">
@@ -27,13 +24,13 @@ export async function SiteFooter() {
               </a>
             </p>
             <a
-              href={supportHref}
+              href={support.href}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-fg transition-colors hover:border-accent hover:text-accent"
             >
               <SupportIcon />
-              {supportLabel}
+              {support.label}
             </a>
           </div>
           <p className="max-w-2xl text-[11px] leading-relaxed text-muted">

@@ -102,7 +102,9 @@
         "unknown": "无法使用该照片。"
       }
     },
-    "customizeTitle": "个性化你的卡片"
+    "customizeTitle": "个性化你的卡片",
+    "supportPrompt": "如果 Sound Capsule 对你有帮助，可以支持这个项目。",
+    "supportDismiss": "关闭"
   },
   "Card": {
     "title": "{period} 的声音胶囊",

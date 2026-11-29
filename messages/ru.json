@@ -102,7 +102,9 @@
         "unknown": "Не удалось использовать это фото."
       }
     },
-    "customizeTitle": "Настройте карточку"
+    "customizeTitle": "Настройте карточку",
+    "supportPrompt": "Если Sound Capsule оказался полезен, вы можете поддержать проект.",
+    "supportDismiss": "Закрыть"
   },
   "Card": {
     "title": "Моя звуковая капсула за {period}",

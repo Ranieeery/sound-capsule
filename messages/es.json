@@ -102,7 +102,9 @@
         "unknown": "No se pudo usar esta foto."
       }
     },
-    "customizeTitle": "Personaliza tu tarjeta"
+    "customizeTitle": "Personaliza tu tarjeta",
+    "supportPrompt": "Si Sound Capsule te ha ayudado, puedes apoyar el proyecto.",
+    "supportDismiss": "Cerrar"
   },
   "Card": {
     "title": "Mi cápsula de sonido de {period}",

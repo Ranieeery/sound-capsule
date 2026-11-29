@@ -102,7 +102,9 @@
         "unknown": "이 사진을 사용할 수 없습니다."
       }
     },
-    "customizeTitle": "카드 꾸미기"
+    "customizeTitle": "카드 꾸미기",
+    "supportPrompt": "Sound Capsule이 도움이 되었다면 프로젝트를 후원해 주세요.",
+    "supportDismiss": "닫기"
   },
   "Card": {
     "title": "{period} 사운드 캡슐",
