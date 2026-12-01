@@ -425,7 +425,6 @@ export function CapsuleStudio() {
 
   function onPeriodChange(kind: PeriodKind) {
     setPeriodKind(kind);
-    setUserInfo(null);
     resetErrorOnEdit();
   }
 
@@ -456,6 +455,16 @@ export function CapsuleStudio() {
   function removeUploadedPhoto() {
     setUploadedPhoto(null);
     setPhotoError(null);
+
+    if (result && !result.heroImageUrl) {
+      const targetResult = result;
+      resolveArtistImage(targetResult.data.coverArtist)
+        .then((heroImageUrl) => {
+          if (!heroImageUrl) return;
+          setResult((prev) => (prev === targetResult ? { ...prev, heroImageUrl } : prev));
+        })
+        .catch(() => {});
+    }
   }
 
   function onCancel() {
@@ -542,7 +551,9 @@ export function CapsuleStudio() {
       });
 
       setPhase({ phase: 'preparing' });
-      const heroImageUrl = await resolveArtistImage(data.coverArtist, controller.signal);
+      const heroImageUrl = uploadedPhoto
+        ? null
+        : await resolveArtistImage(data.coverArtist, controller.signal);
 
       if (controller.signal.aborted) {
         throw new Error('aborted');

@@ -17,9 +17,13 @@ const API_PROXY = '/api/lastfm';
 export const PAGE_SIZE = 200;
 export const PAGE_CONCURRENCY = 3;
 export const DURATION_CONCURRENCY = 3;
+export const MAX_SCROBBLE_PAGES = 250;
+export const MIN_PRIORITY_DURATION_LOOKUPS = 20;
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_DELAY_MS = 700;
 const USER_INFO_TTL_MS = 5 * 60 * 1000;
+const TRACK_DURATION_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_DURATION_CACHE_ENTRIES = 2_000;
 
 export type LastfmErrorCode =
   | 'invalid_user'
@@ -137,10 +141,50 @@ interface TrackInfoPayload {
 }
 
 const userInfoCache = new Map<string, { value: LastfmUser; expiresAt: number }>();
+const trackDurationCache = new Map<string, { value: number | null; expiresAt: number }>();
 
 /** Test helper: the cache is intentionally module-level (per browser session). */
 export function clearUserInfoCache(): void {
   userInfoCache.clear();
+}
+
+/** Test helper: clears cached `track.getInfo` durations. */
+export function clearTrackDurationCache(): void {
+  trackDurationCache.clear();
+}
+
+function getCachedTrackDuration(key: string, now = Date.now()): { hit: boolean; value: number | null } {
+  const cached = trackDurationCache.get(key);
+  if (!cached) return { hit: false, value: null };
+  if (cached.expiresAt <= now) {
+    trackDurationCache.delete(key);
+    return { hit: false, value: null };
+  }
+  return { hit: true, value: cached.value };
+}
+
+function setCachedTrackDuration(key: string, value: number | null, now = Date.now()): void {
+  if (!trackDurationCache.has(key) && trackDurationCache.size >= MAX_DURATION_CACHE_ENTRIES) {
+    const oldestKey = trackDurationCache.keys().next().value;
+    if (oldestKey !== undefined) trackDurationCache.delete(oldestKey);
+  }
+  trackDurationCache.set(key, { value, expiresAt: now + TRACK_DURATION_TTL_MS });
+}
+
+/**
+ * Keeps the top `minPriorityLookups` tracks unconditionally and only fetches
+ * remaining tracks up to `maxLookups` when they were scrobbled at least twice,
+ * avoiding dozens of `track.getInfo` requests for one-off plays.
+ */
+export function selectTracksForDurationLookup(
+  tracks: readonly TrackCount[],
+  maxLookups: number,
+  minPriorityLookups = MIN_PRIORITY_DURATION_LOOKUPS,
+): TrackCount[] {
+  if (maxLookups <= 0) return [];
+  const limit = Math.min(tracks.length, maxLookups);
+  const priorityCount = Math.min(limit, Math.max(0, minPriorityLookups));
+  return tracks.slice(0, limit).filter((track, index) => index < priorityCount || track.count >= 2);
 }
 
 export function isValidLastfmUsername(username: string): boolean {
@@ -372,7 +416,7 @@ export async function fetchUserInfo(
     {
       signal: options.signal,
       baseDelayMs: options.retryBaseDelayMs,
-      attempts: options.signal ? MAX_ATTEMPTS : MAX_ATTEMPTS,
+      attempts: MAX_ATTEMPTS,
     },
   );
 
@@ -484,7 +528,7 @@ async function fetchAllScrobbles(
   const firstPage = await fetchRecentTracksPage(username, 1, from, to, options);
 
   const allScrobbles: Scrobble[] = [...firstPage.scrobbles];
-  const totalPages = firstPage.totalPages;
+  const totalPages = Math.min(firstPage.totalPages, MAX_SCROBBLE_PAGES);
   let completed = 1;
   let tracksFetched = firstPage.scrobbles.length;
 
@@ -563,14 +607,29 @@ async function fetchTrackDurations(
     pacer?: RequestPacer;
   },
 ): Promise<Map<string, number | null>> {
-  const candidates = tracks.slice(0, options.maxLookups);
+  const candidates = selectTracksForDurationLookup(tracks, options.maxLookups);
   const durations = new Map<string, number | null>();
+  const uncached: TrackCount[] = [];
   const concurrency = options.concurrency ?? DURATION_CONCURRENCY;
   let completed = 0;
 
+  for (const track of candidates) {
+    const cached = getCachedTrackDuration(track.key);
+    if (cached.hit) {
+      durations.set(track.key, cached.value);
+      completed += 1;
+    } else {
+      uncached.push(track);
+    }
+  }
+
   options.onProgress?.({ phase: 'durations', completed, total: candidates.length });
 
-  const tasks = candidates.map((track) => async () => {
+  if (uncached.length === 0) {
+    return durations;
+  }
+
+  const tasks = uncached.map((track) => async () => {
     try {
       const payload = await withRetries(
         () =>
@@ -587,12 +646,14 @@ async function fetchTrackDurations(
       );
 
       const duration = asNumber(payload.track?.duration);
-      durations.set(track.key, duration > 0 ? duration : null);
+      const normalizedDuration = duration > 0 ? duration : null;
+      durations.set(track.key, normalizedDuration);
+      setCachedTrackDuration(track.key, normalizedDuration);
     } catch (error) {
       if (isLastfmError(error) && error.code === 'cancelled') throw error;
       if (isAbortError(error)) throw cancelledError();
       // A single missing/unavailable track must not fail the capsule; fall back
-      // to the configured default duration for it.
+      // to the configured default duration for it (do not cache transient errors).
       durations.set(track.key, null);
     } finally {
       completed += 1;

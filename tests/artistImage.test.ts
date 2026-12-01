@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveArtistImage } from '@/lib/artistImage';
+import { clearArtistImageCache, resolveArtistImage } from '@/lib/artistImage';
 
 class StubFileReader {
   result: string | ArrayBuffer | null = null;
@@ -46,6 +46,7 @@ class StubImage {
 }
 
 beforeEach(() => {
+  clearArtistImageCache();
   vi.stubGlobal('FileReader', StubFileReader);
   vi.stubGlobal('Image', StubImage);
 });
@@ -77,6 +78,10 @@ describe('resolveArtistImage', () => {
     const result = await resolveArtistImage('Radiohead', undefined, fetcher);
 
     expect(result).toBe('data:image/jpeg;base64,AQID');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    const cachedResult = await resolveArtistImage(' radiohead ', undefined, fetcher);
+    expect(cachedResult).toBe('data:image/jpeg;base64,AQID');
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 

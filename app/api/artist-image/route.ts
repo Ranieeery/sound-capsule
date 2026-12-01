@@ -15,7 +15,7 @@ import { APP_USER_AGENT } from '@/lib/site';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const CACHE_HEADERS = cdnCacheHeaders(86_400, 604_800);
+const CACHE_HEADERS = cdnCacheHeaders(86_400, 604_800, 86_400);
 const DEEZER_TIMEOUT_MS = 8_000;
 const MAX_NAME_LENGTH = 256;
 

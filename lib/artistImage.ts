@@ -8,16 +8,29 @@
  * canvas fallback instead of showing a broken image.
  */
 const IMAGE_TIMEOUT_MS = 8_000;
+const MAX_ARTIST_IMAGE_CACHE = 20;
+
+const artistImageCache = new Map<string, string>();
+
+/** Test helper: clears cached artist cover data URLs. */
+export function clearArtistImageCache(): void {
+  artistImageCache.clear();
+}
 
 export async function resolveArtistImage(
   artist: string,
   signal?: AbortSignal,
   fetcher: typeof fetch = fetch,
 ): Promise<string | null> {
-  if (!artist.trim() || signal?.aborted) return null;
+  const normalized = artist.trim();
+  if (!normalized || signal?.aborted) return null;
+
+  const cacheKey = normalized.toLowerCase();
+  const cached = artistImageCache.get(cacheKey);
+  if (cached) return cached;
 
   try {
-    const response = await fetcher(`/api/artist-image?name=${encodeURIComponent(artist)}`, {
+    const response = await fetcher(`/api/artist-image?name=${encodeURIComponent(normalized)}`, {
       signal,
       headers: { Accept: 'application/json' },
     });
@@ -33,6 +46,12 @@ export async function resolveArtistImage(
     if (typeof Image !== 'undefined') {
       await preloadImage(dataUrl, signal);
     }
+
+    if (artistImageCache.size >= MAX_ARTIST_IMAGE_CACHE) {
+      const oldestKey = artistImageCache.keys().next().value;
+      if (oldestKey !== undefined) artistImageCache.delete(oldestKey);
+    }
+    artistImageCache.set(cacheKey, dataUrl);
 
     return dataUrl;
   } catch {
