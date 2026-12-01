@@ -30,6 +30,7 @@ interface PreviewPanelProps {
   canExport: boolean;
   exportState: ExportState;
   result: StudioResultState | null;
+  previewImageUrl: string | null;
   resultPeriodLabel: string;
   cardHeroImageUrl: string | null;
   cardTheme: CardTheme;
@@ -70,6 +71,7 @@ export function PreviewPanel({
   canExport,
   exportState,
   result,
+  previewImageUrl,
   resultPeriodLabel,
   cardHeroImageUrl,
   cardTheme,
@@ -109,6 +111,14 @@ export function PreviewPanel({
         {(scale) =>
           isBusy ? (
             <PreviewSkeleton />
+          ) : result && previewImageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- native <img> enables long-press Save/Copy on iOS & Android.
+            <img
+              src={previewImageUrl}
+              alt={`Sound Capsule — ${resultPeriodLabel}`}
+              className="block h-full w-full object-contain"
+              style={{ WebkitTouchCallout: 'default' }}
+            />
           ) : result ? (
             <div
               style={{

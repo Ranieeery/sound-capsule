@@ -131,11 +131,13 @@ export function CapsuleStudio() {
   const [photoError, setPhotoError] = useState<PhotoErrorCode | null>(null);
   const [estimateOpen, setEstimateOpen] = useState(false);
   const [supportPromptVisible, setSupportPromptVisible] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const previewRef = useRef<HTMLElement>(null);
   const estimateRef = useRef<HTMLDetailsElement>(null);
   const cachedExportRef = useRef<CachedExportEntry | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
   const supportPromptShownRef = useRef(false);
   const support = getSupportLink(locale);
 
@@ -176,6 +178,10 @@ export function CapsuleStudio() {
     () => () => {
       abortRef.current?.abort();
       cachedExportRef.current = null;
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
     },
     [],
   );
@@ -592,24 +598,62 @@ export function CapsuleStudio() {
     return promise;
   }, [result, locale, themeId, showUsername, cardHeroImageUrl, matchesCurrentExport, buildFile]);
 
+  const setPreviewFromFile = useCallback((file: File | null) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
+    if (!file) {
+      setPreviewImageUrl(null);
+      return;
+    }
+
+    const nextUrl = URL.createObjectURL(file);
+    previewUrlRef.current = nextUrl;
+    setPreviewImageUrl(nextUrl);
+  }, []);
+
   // Pre-render the PNG in the background after the card is ready so Share on
-  // iOS Safari can invoke `navigator.share()` synchronously within user activation.
+  // iOS Safari can invoke `navigator.share()` synchronously within user activation
+  // and mobile visitors can long-press the native <img> preview to save/copy.
   useEffect(() => {
     if (status !== 'ready' || !result) {
       cachedExportRef.current = null;
+      setPreviewFromFile(null);
       return;
     }
 
     const existing = cachedExportRef.current;
-    if (existing && matchesCurrentExport(existing) && (existing.file || existing.pending)) {
-      return;
+    if (existing && matchesCurrentExport(existing)) {
+      if (existing.file) {
+        if (!previewUrlRef.current) setPreviewFromFile(existing.file);
+        return;
+      }
+      if (existing.pending) {
+        let cancelled = false;
+        existing.pending
+          .then((file) => {
+            if (!cancelled) setPreviewFromFile(file);
+          })
+          .catch(() => {});
+        return () => {
+          cancelled = true;
+        };
+      }
     }
+
+    setPreviewFromFile(null);
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
       if (cancelled) return;
-      getOrBuildFile().catch(() => {});
-    }, 250);
+      getOrBuildFile()
+        .then((file) => {
+          if (!cancelled) setPreviewFromFile(file);
+        })
+        .catch(() => {});
+    }, 50);
 
     return () => {
       cancelled = true;
@@ -624,6 +668,7 @@ export function CapsuleStudio() {
     cardHeroImageUrl,
     matchesCurrentExport,
     getOrBuildFile,
+    setPreviewFromFile,
   ]);
 
   function offerSupport() {
@@ -949,6 +994,7 @@ export function CapsuleStudio() {
         canExport={canExport}
         exportState={exportState}
         result={result}
+        previewImageUrl={previewImageUrl}
         resultPeriodLabel={resultPeriodLabel}
         cardHeroImageUrl={cardHeroImageUrl}
         cardTheme={cardTheme}
