@@ -69,7 +69,7 @@
       "durations": "청취 시간 추정 중...",
       "durationsCounter": "{total}곡 중 {done}곡",
       "preparing": "미리보기 준비 중...",
-      "concurrency": "동시 요청 4 · 자동 재시도 사용",
+      "concurrency": "동시 요청 3 · 자동 재시도 사용",
       "cancel": "취소",
       "cancelled": "불러오기를 취소했습니다."
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "제작:",
     "supportNote": "이 앱은 현재 Pro 구독이 필요한 Last.fm API를 사용합니다. 후원은 앱을 무료로 유지하는 데 도움이 됩니다."
+  },
+  "NotFound": {
+    "title": "페이지를 찾을 수 없습니다",
+    "description": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
+    "backHome": "홈으로 돌아가기"
+  },
+  "ErrorPage": {
+    "title": "문제가 발생했습니다",
+    "description": "지금 이 페이지를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    "retry": "다시 시도"
   }
 }

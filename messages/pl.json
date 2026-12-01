@@ -69,7 +69,7 @@
       "durations": "Szacowanie czasu słuchania...",
       "durationsCounter": "{done} z {total} utworów",
       "preparing": "Przygotowywanie podglądu...",
-      "concurrency": "współbieżność 4 · automatyczne ponawianie włączone",
+      "concurrency": "współbieżność 3 · automatyczne ponawianie włączone",
       "cancel": "Anuluj",
       "cancelled": "Anulowano pobieranie."
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "Autor:",
     "supportNote": "Aplikacja korzysta z API Last.fm, które wymaga teraz subskrypcji Pro. Darowizny pomagają utrzymać ją bezpłatną."
+  },
+  "NotFound": {
+    "title": "Nie znaleziono strony",
+    "description": "Strona, której szukasz, nie istnieje lub została przeniesiona.",
+    "backHome": "Wróć na stronę główną"
+  },
+  "ErrorPage": {
+    "title": "Coś poszło nie tak",
+    "description": "Nie udało się teraz wczytać tej strony. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie"
   }
 }

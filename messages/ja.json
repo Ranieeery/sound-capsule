@@ -69,7 +69,7 @@
       "durations": "再生時間を推定中...",
       "durationsCounter": "{total}曲中{done}曲",
       "preparing": "プレビューを準備中...",
-      "concurrency": "同時接続4 · 自動リトライ有効",
+      "concurrency": "同時接続3 · 自動リトライ有効",
       "cancel": "キャンセル",
       "cancelled": "取得をキャンセルしました。"
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "制作:",
     "supportNote": "このアプリはLast.fm APIを使用しており、現在はProサブスクリプションが必要です。寄付はアプリを無料で維持するために役立ちます。"
+  },
+  "NotFound": {
+    "title": "ページが見つかりません",
+    "description": "お探しのページは存在しないか、移動された可能性があります。",
+    "backHome": "ホームに戻る"
+  },
+  "ErrorPage": {
+    "title": "エラーが発生しました",
+    "description": "現在このページを読み込めません。もう一度お試しください。",
+    "retry": "再試行"
   }
 }

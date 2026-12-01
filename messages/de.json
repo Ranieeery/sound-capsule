@@ -69,7 +69,7 @@
       "durations": "Hörzeit wird geschätzt...",
       "durationsCounter": "{done} von {total} Titeln",
       "preparing": "Vorschau wird vorbereitet...",
-      "concurrency": "Parallelität 4 · automatische Wiederholung aktiv",
+      "concurrency": "Parallelität 3 · automatische Wiederholung aktiv",
       "cancel": "Abbrechen",
       "cancelled": "Suche abgebrochen."
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "Erstellt von",
     "supportNote": "Die App nutzt die Last.fm-API, für die jetzt ein Pro-Abo erforderlich ist. Spenden helfen, die App kostenlos zu halten."
+  },
+  "NotFound": {
+    "title": "Seite nicht gefunden",
+    "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+    "backHome": "Zurück zur Startseite"
+  },
+  "ErrorPage": {
+    "title": "Etwas ist schiefgelaufen",
+    "description": "Diese Seite konnte gerade nicht geladen werden. Bitte versuche es erneut.",
+    "retry": "Erneut versuchen"
   }
 }

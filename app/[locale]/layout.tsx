@@ -121,6 +121,7 @@ export async function generateMetadata({
 export const viewport: Viewport = {
   themeColor: '#0f0f10',
   colorScheme: 'dark',
+  viewportFit: 'cover',
 };
 
 export default async function LocaleLayout({

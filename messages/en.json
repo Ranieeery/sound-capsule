@@ -69,7 +69,7 @@
       "durations": "Estimating listening time...",
       "durationsCounter": "{done} of {total} tracks",
       "preparing": "Preparing the preview...",
-      "concurrency": "concurrency 4 · automatic retry enabled",
+      "concurrency": "concurrency 3 · automatic retry enabled",
       "cancel": "Cancel",
       "cancelled": "Fetch cancelled."
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "Created by",
     "supportNote": "This app uses the Last.fm API, which now requires a Pro subscription. Donations help keep it free."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has moved.",
+    "backHome": "Back to home"
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "description": "We could not load this page right now. Please try again.",
+    "retry": "Try again"
   }
 }

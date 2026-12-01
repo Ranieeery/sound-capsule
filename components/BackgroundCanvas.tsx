@@ -18,10 +18,13 @@ const WAVES: Wave[] = [
   { yRatio: 0.86, amplitude: 16, frequency: 0.006, speed: 0.007, color: 'rgba(240,104,72,0.045)' },
 ];
 
+const FRAME_INTERVAL_MS = 32;
+
 /**
- * Very low-contrast waveform lines behind the page. Movement is slow, reacts
- * subtly to the pointer, pauses when the tab is hidden and becomes a single
- * static frame when the visitor prefers reduced motion.
+ * Very low-contrast waveform lines behind the page. Movement is slow and capped
+ * at ~30fps on desktop, reacts subtly to the pointer, pauses when the tab is
+ * hidden, and renders a single static frame on touch devices or when reduced
+ * motion is preferred.
  */
 export function BackgroundCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,10 +36,9 @@ export function BackgroundCanvas() {
     const context = canvasElement.getContext('2d');
     if (!context) return;
 
-    // Explicit annotation keeps the non-null type inside hoisted functions.
     const canvasNode: HTMLCanvasElement = canvasElement;
-
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
     const pointer = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5 };
 
     let width = 0;
@@ -44,12 +46,16 @@ export function BackgroundCanvas() {
     let dpr = 1;
     let phase = 0;
     let frame: number | null = null;
+    let lastFrameTime = 0;
+    let pointerListening = false;
+
+    function isStaticMode(): boolean {
+      return coarsePointer.matches || reducedMotion.matches;
+    }
 
     function resize() {
-      const parent = canvasNode.parentElement;
-      const rect = parent?.getBoundingClientRect();
-      width = Math.max(1, Math.round(rect?.width ?? window.innerWidth));
-      height = Math.max(1, Math.round(rect?.height ?? window.innerHeight));
+      width = Math.max(1, Math.round(window.innerWidth));
+      height = Math.max(1, Math.round(window.innerHeight));
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvasNode.width = Math.round(width * dpr);
       canvasNode.height = Math.round(height * dpr);
@@ -90,20 +96,47 @@ export function BackgroundCanvas() {
       });
     }
 
-    function loop() {
+    function loop(timestamp: number) {
       frame = null;
-      if (document.hidden || reducedMotion.matches) return;
-      phase += 0.012;
+      if (document.hidden || isStaticMode()) return;
+
+      if (timestamp - lastFrameTime < FRAME_INTERVAL_MS) {
+        frame = window.requestAnimationFrame(loop);
+        return;
+      }
+
+      lastFrameTime = timestamp;
+      phase += 0.024;
       draw();
       frame = window.requestAnimationFrame(loop);
     }
 
+    function onPointerMove(event: PointerEvent) {
+      pointer.targetX = event.clientX / Math.max(1, window.innerWidth);
+      pointer.targetY = event.clientY / Math.max(1, window.innerHeight);
+    }
+
+    function syncPointerListener() {
+      const shouldListen = !isStaticMode();
+      if (shouldListen && !pointerListening) {
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        pointerListening = true;
+      } else if (!shouldListen && pointerListening) {
+        window.removeEventListener('pointermove', onPointerMove);
+        pointerListening = false;
+      }
+    }
+
     function start() {
-      if (reducedMotion.matches || document.hidden) {
+      syncPointerListener();
+      if (isStaticMode() || document.hidden) {
         draw();
         return;
       }
-      if (frame === null) frame = window.requestAnimationFrame(loop);
+      if (frame === null) {
+        lastFrameTime = 0;
+        frame = window.requestAnimationFrame(loop);
+      }
     }
 
     function stop() {
@@ -113,39 +146,31 @@ export function BackgroundCanvas() {
       }
     }
 
-    function onPointerMove(event: PointerEvent) {
-      pointer.targetX = event.clientX / Math.max(1, window.innerWidth);
-      pointer.targetY = event.clientY / Math.max(1, window.innerHeight);
-    }
-
     function onVisibilityChange() {
       if (document.hidden) stop();
       else start();
     }
 
-    function onReducedMotionChange() {
+    function onModeChange() {
       stop();
       start();
     }
 
-    const resizeObserver = new ResizeObserver(resize);
-    if (canvasNode.parentElement) resizeObserver.observe(canvasNode.parentElement);
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    reducedMotion.addEventListener('change', onReducedMotionChange);
+    reducedMotion.addEventListener('change', onModeChange);
+    coarsePointer.addEventListener('change', onModeChange);
 
     resize();
     start();
 
     return () => {
       stop();
-      resizeObserver.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
+      if (pointerListening) window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      reducedMotion.removeEventListener('change', onReducedMotionChange);
+      reducedMotion.removeEventListener('change', onModeChange);
+      coarsePointer.removeEventListener('change', onModeChange);
     };
   }, []);
 
@@ -153,7 +178,7 @@ export function BackgroundCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none fixed inset-0 h-dvh w-screen"
     />
   );
 }

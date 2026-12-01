@@ -69,7 +69,7 @@
       "durations": "正在估算收听时长...",
       "durationsCounter": "{done} / {total} 首歌曲",
       "preparing": "正在准备预览...",
-      "concurrency": "并发 4 · 自动重试已启用",
+      "concurrency": "并发 3 · 自动重试已启用",
       "cancel": "取消",
       "cancelled": "已取消获取。"
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "作者：",
     "supportNote": "本应用使用 Last.fm API，该 API 现在需要 Pro 订阅。捐赠有助于让应用保持免费。"
+  },
+  "NotFound": {
+    "title": "页面未找到",
+    "description": "你访问的页面不存在或已被移动。",
+    "backHome": "返回首页"
+  },
+  "ErrorPage": {
+    "title": "出错了",
+    "description": "暂时无法加载此页面，请稍后重试。",
+    "retry": "重试"
   }
 }

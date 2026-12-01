@@ -69,7 +69,7 @@
       "durations": "Estimando o tempo ouvido...",
       "durationsCounter": "{done} de {total} faixas",
       "preparing": "Preparando a prévia...",
-      "concurrency": "concorrência 4 · retry automático ativo",
+      "concurrency": "concorrência 3 · retry automático ativo",
       "cancel": "Cancelar",
       "cancelled": "Busca cancelada."
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "Criado por",
     "supportNote": "O app usa a API do Last.fm, que agora exige assinatura Pro. Doações ajudam a manter o app gratuito."
+  },
+  "NotFound": {
+    "title": "Página não encontrada",
+    "description": "O endereço que você acessou não existe ou mudou de lugar.",
+    "backHome": "Voltar para o início"
+  },
+  "ErrorPage": {
+    "title": "Algo deu errado",
+    "description": "Não foi possível carregar esta página agora. Tente novamente em instantes.",
+    "retry": "Tentar novamente"
   }
 }
