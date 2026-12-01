@@ -41,16 +41,37 @@ describe('GET /api/lastfm', () => {
     expect((await response.json()).error).toBe('invalid_request');
   });
 
-  it('fails clearly when the server key is missing', async () => {
-    vi.stubEnv('LASTFM_API_KEY', '');
+  it('fails clearly when the server key is missing or whitespace', async () => {
+    for (const value of ['', '   \n\t  ']) {
+      vi.stubEnv('LASTFM_API_KEY', value);
+
+      const response = await lastfmRoute(
+        request('/api/lastfm?method=user.getInfo&user=ranieri'),
+      );
+
+      expect(response.status).toBe(500);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect((await response.json()).error).toBe('missing_api_key');
+    }
+  });
+
+  it('trims surrounding whitespace from LASTFM_API_KEY before forwarding', async () => {
+    vi.stubEnv('LASTFM_API_KEY', '  test-key\n');
+    let upstreamUrl = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        upstreamUrl = String(input);
+        return jsonResponse({ user: { name: 'ranieri' } });
+      }),
+    );
 
     const response = await lastfmRoute(
       request('/api/lastfm?method=user.getInfo&user=ranieri'),
     );
 
-    expect(response.status).toBe(500);
-    expect(response.headers.get('cache-control')).toBe('no-store');
-    expect((await response.json()).error).toBe('missing_api_key');
+    expect(response.status).toBe(200);
+    expect(new URL(upstreamUrl).searchParams.get('api_key')).toBe('test-key');
   });
 
   it('never lets callers override the api key or format', async () => {

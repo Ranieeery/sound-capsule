@@ -65,7 +65,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     return fail('invalid_request', 'Unsupported Last.fm method.', 400);
   }
 
-  const apiKey = process.env.LASTFM_API_KEY;
+  const apiKey = process.env.LASTFM_API_KEY?.trim();
   if (!apiKey) {
     return fail('missing_api_key', 'LASTFM_API_KEY is not configured on the server.', 500);
   }

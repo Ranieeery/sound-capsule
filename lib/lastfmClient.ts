@@ -310,20 +310,30 @@ async function callProxy<T>(
     throw new LastfmError('rate_limit', 'Last.fm rate limit reached.', 29);
   }
 
+  let payload: ({ error?: unknown; message?: string } & Record<string, unknown>) | null = null;
+
+  try {
+    payload = (await response.json()) as { error?: unknown; message?: string } & Record<
+      string,
+      unknown
+    >;
+  } catch {
+    payload = null;
+  }
+
+  if (payload?.error === 'missing_api_key') {
+    throw new LastfmError(
+      'missing_api_key',
+      payload.message ?? 'LASTFM_API_KEY is not configured.',
+    );
+  }
+
   if (response.status >= 500) {
     throw new LastfmError('server_error', `Upstream responded with ${response.status}.`);
   }
 
-  let payload: { error?: unknown; message?: string } & Record<string, unknown>;
-
-  try {
-    payload = (await response.json()) as typeof payload;
-  } catch {
+  if (!payload) {
     throw new LastfmError('server_error', 'Upstream returned invalid JSON.');
-  }
-
-  if (payload.error === 'missing_api_key') {
-    throw new LastfmError('missing_api_key', payload.message ?? 'LASTFM_API_KEY is not configured.');
   }
 
   if (payload.error === 'invalid_request') {

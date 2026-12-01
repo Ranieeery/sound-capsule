@@ -199,6 +199,22 @@ describe('fetchCapsule', () => {
     });
   });
 
+  it('surfaces HTTP 500 missing_api_key immediately without retries', async () => {
+    let calls = 0;
+    const fetcher = makeFetcher(() => {
+      calls += 1;
+      return json(
+        { error: 'missing_api_key', message: 'LASTFM_API_KEY is not configured on the server.' },
+        500,
+      );
+    });
+
+    await expect(fetchCapsule(baseOptions(fetcher))).rejects.toMatchObject({
+      code: 'missing_api_key',
+    });
+    expect(calls).toBe(1);
+  });
+
   it('maps error 17 to private scrobbles', async () => {
     const fetcher = makeFetcher((url) => {
       if (url.searchParams.get('method') === 'user.getInfo') return json(USER_PAYLOAD);
