@@ -122,7 +122,7 @@ export function LocaleSwitcher() {
         aria-label={`${t('language')}: ${localeLabels[locale]}`}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onTriggerKeyDown}
-        className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-fg hover:border-line-strong focus:border-accent"
+        className="flex min-h-11 touch-manipulation cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-fg hover:border-line-strong focus:border-accent sm:min-h-0"
       >
         <span className="font-mono text-[10px] tracking-wide text-muted">
           {localeShorts[locale]}
@@ -151,7 +151,7 @@ export function LocaleSwitcher() {
                 tabIndex={-1}
                 onClick={() => selectLocale(item)}
                 onKeyDown={(event) => onOptionKeyDown(event, index)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs ${
+                className={`flex min-h-11 w-full touch-manipulation cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs sm:min-h-0 ${
                   selected
                     ? 'bg-field text-fg'
                     : 'text-muted hover:bg-field hover:text-fg'

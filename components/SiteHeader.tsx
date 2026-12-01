@@ -16,7 +16,7 @@ export function SiteHeader() {
         {t('skip')}
       </a>
 
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <BrandMark size={28} />
           <span className="truncate text-sm font-semibold tracking-tight text-fg">

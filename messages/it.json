@@ -69,7 +69,7 @@
       "durations": "Stima del tempo di ascolto...",
       "durationsCounter": "{done} di {total} brani",
       "preparing": "Preparazione dell'anteprima...",
-      "concurrency": "concorrenza 4 · nuovo tentativo automatico attivo",
+      "concurrency": "concorrenza 3 · nuovo tentativo automatico attivo",
       "cancel": "Annulla",
       "cancelled": "Ricerca annullata."
     },
@@ -120,5 +120,15 @@
     "poweredBy": "powered by Last.fm",
     "creditPrefix": "Creato da",
     "supportNote": "L'app usa l'API di Last.fm, che ora richiede un abbonamento Pro. Le donazioni aiutano a mantenerla gratuita."
+  },
+  "NotFound": {
+    "title": "Pagina non trovata",
+    "description": "La pagina che stai cercando non esiste o è stata spostata.",
+    "backHome": "Torna alla home"
+  },
+  "ErrorPage": {
+    "title": "Qualcosa è andato storto",
+    "description": "Non è stato possibile caricare questa pagina ora. Riprova tra poco.",
+    "retry": "Riprova"
   }
 }
