@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
-import { Geist, Geist_Mono, Noto_Sans_JP, Noto_Sans_KR, Noto_Sans_SC } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -22,29 +22,13 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
 });
 
-// CJK names must render on any OS, not only where a local Japanese/Korean/
-// Chinese font happens to be installed. The fonts are split into unicode-range
-// slices by Google, so browsers only download the slices a card actually uses.
-const notoSansJp = Noto_Sans_JP({
-  subsets: ['latin'],
-  display: 'swap',
-  preload: false,
-  variable: '--font-noto-jp',
-});
-
-const notoSansKr = Noto_Sans_KR({
-  subsets: ['latin'],
-  display: 'swap',
-  preload: false,
-  variable: '--font-noto-kr',
-});
-
-const notoSansSc = Noto_Sans_SC({
-  subsets: ['latin'],
-  display: 'swap',
-  preload: false,
-  variable: '--font-noto-sc',
-});
+// Load heavy CJK webfonts only on CJK locales so non-CJK visitors do not
+// download ~300 KB of @font-face declarations in the render-blocking layout.css.
+const cjkFontStylesheet: Partial<Record<Locale, string>> = {
+  ja: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap',
+  ko: 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap',
+  zh: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap',
+};
 
 const htmlLang: Record<Locale, string> = {
   pt: 'pt-BR',
@@ -155,12 +139,20 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   // The /_vercel/* endpoints only exist on Vercel; keep local dev free of 404s.
   const observabilityEnabled = process.env.VERCEL === '1';
+  const cjkHref = cjkFontStylesheet[locale as Locale];
 
   return (
     <html
       lang={htmlLang[locale as Locale]}
-      className={`${geistSans.variable} ${geistMono.variable} ${notoSansJp.variable} ${notoSansKr.variable} ${notoSansSc.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable}`}
     >
+      {cjkHref && (
+        <head>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link rel="stylesheet" href={cjkHref} />
+        </head>
+      )}
       <body className="min-h-dvh bg-ink font-sans text-fg antialiased">
         <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
         {observabilityEnabled && (

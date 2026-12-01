@@ -98,6 +98,7 @@ export function CapsuleCard({
                 fontWeight: 600,
                 letterSpacing: '-0.02em',
                 color: '#f4f4f5',
+                whiteSpace: 'nowrap',
               }}
             >
               Sound Capsule
@@ -211,8 +212,8 @@ export function CapsuleCard({
                 gap: 16,
               }}
             >
-              <span>Data from Last.fm</span>
-              <span style={{ flexShrink: 0 }}>{siteHost}</span>
+              <span style={{ whiteSpace: 'nowrap' }}>Data from Last.fm</span>
+              <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{siteHost}</span>
             </div>
             {showUsername && (
               <span

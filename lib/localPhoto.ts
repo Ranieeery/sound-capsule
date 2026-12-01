@@ -1,7 +1,17 @@
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_DIMENSION = 1440;
-export const ACCEPTED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const ACCEPTED_PHOTO_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+] as const;
+// Omit HEIC/HEIF from `accept` so iOS Photo Library auto-transcodes them to JPEG.
 export const PHOTO_ACCEPT_ATTRIBUTE = 'image/jpeg,image/png,image/webp';
+
+const VALID_MIME_TYPES = new Set<string>([...ACCEPTED_PHOTO_TYPES, 'image/jpg']);
+const PHOTO_EXTENSION_PATTERN = /\.(jpe?g|png|webp|heic|heif)$/i;
 
 export type PhotoErrorCode = 'invalid_type' | 'too_large' | 'invalid_image' | 'unknown';
 
@@ -15,8 +25,15 @@ export class PhotoError extends Error {
   }
 }
 
-export function validatePhotoFile(file: Pick<File, 'type' | 'size'>): PhotoErrorCode | null {
-  if (!ACCEPTED_PHOTO_TYPES.includes(file.type as (typeof ACCEPTED_PHOTO_TYPES)[number])) {
+export function validatePhotoFile(
+  file: Pick<File, 'type' | 'size'> & { name?: string },
+): PhotoErrorCode | null {
+  const mime = file.type.trim().toLowerCase();
+  const hasValidMime = VALID_MIME_TYPES.has(mime);
+  const hasValidFallbackExtension =
+    mime === '' && typeof file.name === 'string' && PHOTO_EXTENSION_PATTERN.test(file.name.trim());
+
+  if (!hasValidMime && !hasValidFallbackExtension) {
     return 'invalid_type';
   }
   if (file.size <= 0) return 'invalid_image';

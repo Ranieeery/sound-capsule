@@ -14,9 +14,6 @@ importers:
       '@vercel/speed-insights':
         specifier: ^2.1.0
         version: 2.1.0(next@15.5.29(@types/node@24.19.2)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(react@19.1.10)
-      html-to-image:
-        specifier: 1.11.13
-        version: 1.11.13
       next:
         specifier: 15.5.29
         version: 15.5.29(@types/node@24.19.2)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
@@ -1075,9 +1072,6 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  html-to-image@1.11.13:
-    resolution: {integrity: sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg==}
-
   icu-minify@4.15.2:
     resolution: {integrity: sha512-IsgBR7/1RBkYWUqP2wS+vE9BBBfH4HjNjDbSPF3uK2Jjlzlsd7R+loUhjEEUySU6tjGmUIuft7w3qp7PI0KkXA==}
 
@@ -2131,8 +2125,6 @@ snapshots:
     optional: true
 
   graceful-fs@4.2.12: {}
-
-  html-to-image@1.11.13: {}
 
   icu-minify@4.15.2:
     dependencies:

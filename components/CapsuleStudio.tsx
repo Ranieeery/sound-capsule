@@ -65,6 +65,16 @@ interface ErrorState {
   params?: Record<string, string | number>;
 }
 
+interface CachedExportEntry {
+  result: ResultState;
+  locale: string;
+  themeId: CardThemeId;
+  showUsername: boolean;
+  heroImageUrl: string | null;
+  file: File | null;
+  pending: Promise<File> | null;
+}
+
 interface StudioCopy {
   periodWeek: string;
   periodMonth: string;
@@ -113,7 +123,9 @@ function triggerDownload(file: File): void {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // iOS Safari displays a native download confirmation sheet before reading the
+  // blob URL; revoking after 1s causes the download to fail if the user taps slowly.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function fileToDataUrl(file: Blob): Promise<string> {
@@ -150,8 +162,33 @@ async function copyText(text: string): Promise<void> {
   if (!copied) throw new Error('Clipboard is unavailable.');
 }
 
+/**
+ * Initiates the clipboard write synchronously inside the click handler so
+ * WebKit/iOS Safari preserves user activation while the card renders.
+ */
+async function copyAsyncText(getText: () => Promise<string>): Promise<void> {
+  const textPromise = getText();
+
+  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+    try {
+      const item = new ClipboardItem({
+        'text/plain': textPromise.then((text) => new Blob([text], { type: 'text/plain' })),
+      });
+      await navigator.clipboard.write([item]);
+      return;
+    } catch {
+      // Fall back to resolving the text first when Promise-backed ClipboardItem
+      // is unsupported or rejected.
+    }
+  }
+
+  const text = await textPromise;
+  await copyText(text);
+}
+
 export function CapsuleStudio() {
   const t = useTranslations('Home');
+  const tCard = useTranslations('Card');
   const locale = useLocale();
 
   const initialSession = getStudioSession();
@@ -181,10 +218,10 @@ export function CapsuleStudio() {
   const [supportPromptVisible, setSupportPromptVisible] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const estimateRef = useRef<HTMLDetailsElement>(null);
+  const cachedExportRef = useRef<CachedExportEntry | null>(null);
   const supportPromptShownRef = useRef(false);
   const support = getSupportLink(locale);
 
@@ -224,6 +261,7 @@ export function CapsuleStudio() {
   useEffect(
     () => () => {
       abortRef.current?.abort();
+      cachedExportRef.current = null;
     },
     [],
   );
@@ -553,10 +591,24 @@ export function CapsuleStudio() {
   }
 
   const buildFile = useCallback(async (): Promise<File> => {
-    const node = cardRef.current;
-    if (!node || !result) throw new Error('The capsule is not ready.');
+    if (!result) throw new Error('The capsule is not ready.');
 
-    const blob = await renderCardToBlob(node);
+    const blob = await renderCardToBlob({
+      periodLabel: resultPeriodLabel,
+      title: tCard('title', { period: resultPeriodLabel }),
+      topArtistsHeading: tCard('topArtists'),
+      topTracksHeading: tCard('topTracks'),
+      timeListenedHeading: tCard('timeListened'),
+      minutesText: tCard('minutes', { minutes: result.data.estimate.minutes }),
+      topArtists: result.data.topArtists,
+      topTracks: result.data.topTracks,
+      heroImageUrl: cardHeroImageUrl,
+      coverArtist: result.data.coverArtist,
+      username: result.data.user.username,
+      theme: cardTheme,
+      showUsername,
+      siteHost: SITE_HOST,
+    });
     const slug =
       result.data.user.username
         .replace(/[^A-Za-z0-9_.-]+/g, '-')
@@ -565,7 +617,97 @@ export function CapsuleStudio() {
     return new File([blob], `sound-capsule-${slug}-${formatDateInput(new Date())}.png`, {
       type: 'image/png',
     });
-  }, [result]);
+  }, [result, resultPeriodLabel, tCard, cardHeroImageUrl, cardTheme, showUsername]);
+
+  const matchesCurrentExport = useCallback(
+    (entry: CachedExportEntry): boolean =>
+      Boolean(result) &&
+      entry.result === result &&
+      entry.locale === locale &&
+      entry.themeId === themeId &&
+      entry.showUsername === showUsername &&
+      entry.heroImageUrl === cardHeroImageUrl,
+    [result, locale, themeId, showUsername, cardHeroImageUrl],
+  );
+
+  function getCachedExportFile(): File | null {
+    const entry = cachedExportRef.current;
+    if (!entry || !matchesCurrentExport(entry)) return null;
+    return entry.file;
+  }
+
+  const getOrBuildFile = useCallback((): Promise<File> => {
+    if (!result) return Promise.reject(new Error('The capsule is not ready.'));
+
+    const existing = cachedExportRef.current;
+    if (existing && matchesCurrentExport(existing)) {
+      if (existing.file) return Promise.resolve(existing.file);
+      if (existing.pending) return existing.pending;
+    }
+
+    const entry: CachedExportEntry = {
+      result,
+      locale,
+      themeId,
+      showUsername,
+      heroImageUrl: cardHeroImageUrl,
+      file: null,
+      pending: null,
+    };
+
+    const promise = buildFile()
+      .then((file) => {
+        if (cachedExportRef.current === entry) {
+          entry.file = file;
+          entry.pending = null;
+        }
+        return file;
+      })
+      .catch((err) => {
+        if (cachedExportRef.current === entry) {
+          entry.pending = null;
+        }
+        throw err;
+      });
+
+    entry.pending = promise;
+    cachedExportRef.current = entry;
+    return promise;
+  }, [result, locale, themeId, showUsername, cardHeroImageUrl, matchesCurrentExport, buildFile]);
+
+  // Pre-render the PNG in the background after the card is ready so Share on
+  // iOS Safari can invoke `navigator.share()` synchronously within user activation.
+  useEffect(() => {
+    if (status !== 'ready' || !result) {
+      cachedExportRef.current = null;
+      return;
+    }
+
+    const existing = cachedExportRef.current;
+    if (existing && matchesCurrentExport(existing) && (existing.file || existing.pending)) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      getOrBuildFile().catch(() => {});
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    status,
+    result,
+    locale,
+    themeId,
+    showUsername,
+    cardHeroImageUrl,
+    matchesCurrentExport,
+    getOrBuildFile,
+  ]);
 
   async function handleDownload() {
     if (!result || exportState !== 'idle') return;
@@ -575,7 +717,8 @@ export function CapsuleStudio() {
     setNotice(null);
 
     try {
-      const file = await buildFile();
+      const cached = getCachedExportFile();
+      const file = cached ?? (await getOrBuildFile());
       triggerDownload(file);
       setNotice(t('actions.downloaded'));
       offerSupport();
@@ -594,7 +737,8 @@ export function CapsuleStudio() {
     setNotice(null);
 
     try {
-      const file = await buildFile();
+      const cached = getCachedExportFile();
+      const file = cached ?? (await getOrBuildFile());
       const shareData: ShareData = { files: [file], title: 'Sound Capsule' };
 
       const canShare =
@@ -629,19 +773,22 @@ export function CapsuleStudio() {
     setSupportPromptVisible(true);
   }
 
-  async function handleEmbed() {    if (!result || exportState !== 'idle') return;
+  async function handleEmbed() {
+    if (!result || exportState !== 'idle') return;
 
     setExportState('embedding');
     setActionError(null);
     setNotice(null);
 
     try {
-      const file = await buildFile();
-      const dataUrl = await fileToDataUrl(file);
-      const alt = escapeHtml(`Sound Capsule — ${resultPeriodLabel}`);
-      const snippet = `<a href="${SITE_URL}/${locale}" target="_blank" rel="noopener"><img src="${dataUrl}" width="1080" height="1920" alt="${alt}" style="max-width:100%;height:auto" /></a>`;
+      await copyAsyncText(async () => {
+        const cached = getCachedExportFile();
+        const file = cached ?? (await getOrBuildFile());
+        const dataUrl = await fileToDataUrl(file);
+        const alt = escapeHtml(`Sound Capsule — ${resultPeriodLabel}`);
+        return `<a href="${SITE_URL}/${locale}" target="_blank" rel="noopener"><img src="${dataUrl}" width="1080" height="1920" alt="${alt}" style="max-width:100%;height:auto" /></a>`;
+      });
 
-      await copyText(snippet);
       setNotice(t('actions.embedCopied'));
     } catch {
       setActionError(t('actions.embedError'));
@@ -683,7 +830,7 @@ export function CapsuleStudio() {
               {t('usernameLabel')}
             </label>
             <div className="username-field mt-2 flex items-center overflow-hidden rounded-lg border border-line-strong bg-field transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
-              <span className="select-none pl-3.5 pr-1 font-mono text-xs text-subtle">
+              <span className="shrink-0 select-none pl-3.5 pr-1 font-mono text-xs text-subtle">
                 last.fm/user/
               </span>
               <input
@@ -702,7 +849,7 @@ export function CapsuleStudio() {
                 placeholder={t('usernamePlaceholder')}
                 aria-describedby="username-hint"
                 aria-invalid={error?.code === 'invalid_username' || undefined}
-                className="w-full bg-transparent py-2.5 pr-3.5 text-sm font-medium text-fg placeholder:text-subtle focus:outline-none focus-visible:outline-none"
+                className="min-w-0 flex-1 bg-transparent py-2.5 pr-3.5 text-base font-medium text-fg placeholder:text-subtle focus:outline-none focus-visible:outline-none sm:text-sm"
                 disabled={isBusy}
               />
             </div>
@@ -766,7 +913,7 @@ export function CapsuleStudio() {
           {periodKind === 'custom' && (
             <div className="space-y-3 rounded-lg border border-line bg-field p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="custom-start"
                     className="block text-[11px] text-muted"
@@ -785,11 +932,11 @@ export function CapsuleStudio() {
                     max={now ? formatDateInput(now) : undefined}
                     aria-invalid={liveIssue ? true : undefined}
                     aria-describedby="custom-note"
-                    className="mt-1.5 w-full rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-xs text-fg focus:border-accent"
+                    className="mt-1.5 w-full min-w-0 appearance-none rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-base text-fg focus:border-accent sm:text-xs"
                     disabled={isBusy}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label htmlFor="custom-end" className="block text-[11px] text-muted">
                     {t('custom.end')}
                   </label>
@@ -805,7 +952,7 @@ export function CapsuleStudio() {
                     max={now ? formatDateInput(now) : undefined}
                     aria-invalid={liveIssue ? true : undefined}
                     aria-describedby="custom-note"
-                    className="mt-1.5 w-full rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-xs text-fg focus:border-accent"
+                    className="mt-1.5 w-full min-w-0 appearance-none rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-base text-fg focus:border-accent sm:text-xs"
                     disabled={isBusy}
                   />
                 </div>
@@ -840,7 +987,7 @@ export function CapsuleStudio() {
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
                     disabled={photoBusy || isBusy}
-                    className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-[11px] font-medium text-fg transition-colors hover:border-subtle disabled:cursor-wait disabled:opacity-50"
+                    className="touch-manipulation rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-[11px] font-medium text-fg transition-colors hover:border-subtle active:scale-[0.98] disabled:cursor-wait disabled:opacity-50"
                   >
                     {uploadedPhoto ? t('photo.replace') : t('photo.upload')}
                   </button>
@@ -848,7 +995,7 @@ export function CapsuleStudio() {
                     <button
                       type="button"
                       onClick={removeUploadedPhoto}
-                      className="rounded-md border border-line bg-transparent px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:text-fg"
+                      className="touch-manipulation rounded-md border border-line bg-transparent px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:text-fg active:scale-[0.98]"
                     >
                       {t('photo.remove')}
                     </button>
@@ -884,7 +1031,7 @@ export function CapsuleStudio() {
                       aria-label={theme.name}
                       aria-pressed={selected}
                       title={theme.name}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full border transition-transform ${
+                      className={`flex h-8 w-8 touch-manipulation items-center justify-center rounded-full border transition-transform active:scale-95 ${
                         selected
                           ? 'border-fg scale-110'
                           : 'border-line-strong hover:scale-105'
@@ -917,7 +1064,7 @@ export function CapsuleStudio() {
             <button
               type="submit"
               disabled={isBusy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-[#111113] transition-colors hover:bg-[#f47a5e] disabled:cursor-wait disabled:opacity-70"
+              className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-[#111113] transition-colors hover:bg-[#f47a5e] active:scale-[0.99] active:opacity-90 disabled:cursor-wait disabled:opacity-70"
             >
               {isBusy ? (
                 <>
@@ -960,7 +1107,7 @@ export function CapsuleStudio() {
                   <button
                     type="button"
                     onClick={onCancel}
-                    className="rounded-md border border-line-strong bg-[#1f1f23] px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:border-subtle"
+                    className="touch-manipulation rounded-md border border-line-strong bg-[#1f1f23] px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:border-subtle active:scale-[0.98]"
                   >
                     {t('progress.cancel')}
                   </button>
@@ -1027,7 +1174,6 @@ export function CapsuleStudio() {
                 }}
               >
                 <CapsuleCard
-                  cardRef={cardRef}
                   periodLabel={resultPeriodLabel}
                   topArtists={result.data.topArtists}
                   topTracks={result.data.topTracks}
@@ -1051,7 +1197,7 @@ export function CapsuleStudio() {
             type="button"
             onClick={handleDownload}
             disabled={!canExport}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-[#111113] transition-opacity hover:bg-[#f47a5e] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-[#111113] transition-opacity hover:bg-[#f47a5e] active:scale-[0.98] active:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {exportState === 'downloading' ? (
               <Spinner />
@@ -1067,7 +1213,7 @@ export function CapsuleStudio() {
             type="button"
             onClick={handleShare}
             disabled={!canExport}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-[#1f1f23] px-3 py-2.5 text-xs font-medium text-fg transition-colors hover:border-subtle disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-[#1f1f23] px-3 py-2.5 text-xs font-medium text-fg transition-colors hover:border-subtle active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {exportState === 'sharing' ? <Spinner /> : <ShareIcon />}
             <span>{t('actions.share')}</span>
@@ -1078,7 +1224,7 @@ export function CapsuleStudio() {
           type="button"
           onClick={handleEmbed}
           disabled={!canExport}
-          className="flex w-full max-w-[320px] items-center justify-center gap-1.5 rounded-lg border border-line bg-transparent px-3 py-2 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex w-full max-w-[320px] touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-line bg-transparent px-3 py-2 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-fg active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {exportState === 'embedding' ? <Spinner /> : <CodeIcon />}
           <span>
@@ -1182,7 +1328,7 @@ function PreviewShell({ children }: { children: (scale: number) => React.ReactNo
     <div
       ref={shellRef}
       className="relative w-full max-w-[320px] overflow-hidden rounded-xl border border-line bg-surface"
-      style={{ aspectRatio: '9 / 16' }}
+      style={{ position: 'relative', overflow: 'hidden', aspectRatio: '9 / 16' }}
     >
       {children(scale)}
     </div>
