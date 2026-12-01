@@ -1,8 +1,8 @@
 /**
  * Resolves the hero image for an artist:
  * 1. `/api/artist-image` finds a Deezer artist with a picture;
- * 2. the picture is preloaded through `/api/image-proxy` so the PNG export can
- *    read it from the same origin (no tainted canvas).
+ * 2. `/api/image-proxy` downloads the image and converts it to a `data:` URL
+ *    so it is never fetched again by `CardHero` or the Canvas 2D PNG export.
  *
  * Any failure resolves to `null`, which makes the card use the procedural
  * canvas fallback instead of showing a broken image.
@@ -28,10 +28,68 @@ export async function resolveArtistImage(
     if (typeof payload.imageUrl !== 'string' || !payload.imageUrl) return null;
 
     const proxiedUrl = `/api/image-proxy?url=${encodeURIComponent(payload.imageUrl)}`;
-    await preloadImage(proxiedUrl, signal);
-    return proxiedUrl;
+    const dataUrl = await fetchImageAsDataUrl(proxiedUrl, signal, fetcher);
+
+    if (typeof Image !== 'undefined') {
+      await preloadImage(dataUrl, signal);
+    }
+
+    return dataUrl;
   } catch {
     return null;
+  }
+}
+
+async function fetchImageAsDataUrl(
+  url: string,
+  signal: AbortSignal | undefined,
+  fetcher: typeof fetch,
+): Promise<string> {
+  if (signal?.aborted) {
+    throw Object.assign(new Error('Image loading was cancelled.'), { name: 'AbortError' });
+  }
+
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+
+  const timer = setTimeout(() => controller.abort(), IMAGE_TIMEOUT_MS);
+
+  try {
+    const response = await fetcher(url, {
+      signal: controller.signal,
+      headers: { Accept: 'image/*' },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Image proxy responded with ${response.status}.`);
+    }
+
+    const contentType = response.headers.get('content-type');
+    if (contentType && !contentType.trim().toLowerCase().startsWith('image/')) {
+      throw new Error('The proxied resource is not an image.');
+    }
+
+    const blob = await response.blob();
+    if (signal?.aborted || controller.signal.aborted) {
+      throw Object.assign(new Error('Image loading was cancelled.'), { name: 'AbortError' });
+    }
+
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (signal?.aborted || controller.signal.aborted) {
+          reject(Object.assign(new Error('Image loading was cancelled.'), { name: 'AbortError' }));
+          return;
+        }
+        resolve(String(reader.result));
+      };
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read the image blob.'));
+      reader.readAsDataURL(blob);
+    });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
   }
 }
 

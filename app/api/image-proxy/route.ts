@@ -4,7 +4,7 @@ import { APP_USER_AGENT } from '@/lib/site';
 
 /**
  * Same-origin image proxy for Deezer's CDN. Serving the hero image from our
- * origin keeps the html-to-image export free of "tainted canvas" errors, while
+ * origin keeps the Canvas 2D PNG export free of "tainted canvas" errors, while
  * the strict host whitelist prevents this route from becoming an SSRF vector.
  */
 export const dynamic = 'force-dynamic';
