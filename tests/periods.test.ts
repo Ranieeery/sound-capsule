@@ -85,6 +85,30 @@ describe('period ranges', () => {
     expect(range.to.getMilliseconds()).toBe(999);
     expect(addDays(range.from, 0)).not.toBe(range.from);
   });
+
+  it('buckets rolling period toUnix up to 5-minute boundaries while keeping closed ranges exact', () => {
+    const midWindow = new Date(2026, 10, 18, 15, 32, 17);
+    const expectedBucketed = Math.floor(new Date(2026, 10, 18, 15, 35, 0).getTime() / 1000);
+
+    expect(resolvePeriod('week', { now: midWindow }).toUnix).toBe(expectedBucketed);
+    expect(resolvePeriod('month', { now: midWindow }).toUnix).toBe(expectedBucketed);
+    expect(
+      resolvePeriod('custom', {
+        now: midWindow,
+        customStart: new Date(2026, 10, 1),
+        customEnd: new Date(2026, 10, 18),
+      }).toUnix,
+    ).toBe(expectedBucketed);
+
+    const closedCustom = resolvePeriod('custom', {
+      now: midWindow,
+      customStart: new Date(2026, 9, 1),
+      customEnd: new Date(2026, 9, 3),
+    });
+    expect(closedCustom.toUnix).toBe(
+      Math.floor(new Date(2026, 9, 3, 23, 59, 59, 999).getTime() / 1000),
+    );
+  });
 });
 
 describe('custom range validation', () => {

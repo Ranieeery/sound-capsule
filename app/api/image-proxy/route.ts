@@ -12,7 +12,7 @@ import { APP_USER_AGENT } from '@/lib/site';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const CACHE_HEADERS = cdnCacheHeaders(86_400, 604_800);
+const CACHE_HEADERS = cdnCacheHeaders(86_400, 604_800, 86_400);
 const DEEZER_HOST_PATTERN = /(^|\.)dzcdn\.net$/i;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;

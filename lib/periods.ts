@@ -13,6 +13,12 @@ export const DEFAULT_TRACK_DURATION_SECONDS = 210;
 /** Only the most scrobbled tracks get a real duration from track.getInfo. */
 export const MAX_DURATION_LOOKUPS = 50;
 
+/**
+ * Rolling "to" timestamps are bucketed to 5-minute boundaries so repeated
+ * requests within the same window share CDN cache keys.
+ */
+export const ROLLING_TO_BUCKET_SECONDS = 300;
+
 const MS_PER_DAY = 86_400_000;
 
 export type PeriodKind = 'week' | 'month' | 'lastMonth' | 'custom';
@@ -92,6 +98,14 @@ function toUnixSeconds(date: Date): number {
   return Math.floor(date.getTime() / 1000);
 }
 
+/** Rounds Unix seconds up to the next 5-minute bucket for rolling windows. */
+export function bucketRollingToUnix(date: Date): number {
+  return (
+    Math.ceil(toUnixSeconds(date) / ROLLING_TO_BUCKET_SECONDS) *
+    ROLLING_TO_BUCKET_SECONDS
+  );
+}
+
 export function getWeekRange(now: Date = new Date()): DateRange {
   return {
     from: startOfDay(addDays(now, -7)),
@@ -135,12 +149,22 @@ export function resolvePeriod(
 
   if (kind === 'week') {
     const range = getWeekRange(now);
-    return { ...range, kind, fromUnix: toUnixSeconds(range.from), toUnix: toUnixSeconds(range.to) };
+    return {
+      ...range,
+      kind,
+      fromUnix: toUnixSeconds(range.from),
+      toUnix: bucketRollingToUnix(range.to),
+    };
   }
 
   if (kind === 'month') {
     const range = getMonthRange(now);
-    return { ...range, kind, fromUnix: toUnixSeconds(range.from), toUnix: toUnixSeconds(range.to) };
+    return {
+      ...range,
+      kind,
+      fromUnix: toUnixSeconds(range.from),
+      toUnix: bucketRollingToUnix(range.to),
+    };
   }
 
   if (kind === 'lastMonth') {
@@ -153,7 +177,12 @@ export function resolvePeriod(
   }
 
   const range = getCustomRange(options.customStart, options.customEnd, now);
-  return { ...range, kind, fromUnix: toUnixSeconds(range.from), toUnix: toUnixSeconds(range.to) };
+  return {
+    ...range,
+    kind,
+    fromUnix: toUnixSeconds(range.from),
+    toUnix: range.to === now ? bucketRollingToUnix(range.to) : toUnixSeconds(range.to),
+  };
 }
 
 /**

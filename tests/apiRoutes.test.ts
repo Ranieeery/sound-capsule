@@ -152,7 +152,26 @@ describe('GET /api/lastfm', () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('max-age=86400');
     expect(response.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=86400');
+  });
+
+  it('caches closed historical recentTracks windows for 1 hour on the CDN', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({ recenttracks: { track: [] } })),
+    );
+
+    const historicalTo = Math.floor(Date.now() / 1000) - 86_400;
+    const response = await lastfmRoute(
+      request(
+        `/api/lastfm?method=user.getRecentTracks&user=ranieri&from=${historicalTo - 86_400}&to=${historicalTo}&page=1&limit=200`,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+    expect(response.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=3600');
   });
 
   it('passes API errors through without caching them', async () => {
@@ -235,6 +254,7 @@ describe('GET /api/artist-image', () => {
     expect(response.status).toBe(200);
     expect(payload.name).toBe('Radiohead');
     expect(payload.imageUrl).toBe('https://cdn-images.dzcdn.net/radiohead.jpg');
+    expect(response.headers.get('cache-control')).toContain('max-age=86400');
     expect(response.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=86400');
   });
 
@@ -325,6 +345,7 @@ describe('GET /api/image-proxy', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
     expect(response.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
+    expect(response.headers.get('cache-control')).toContain('max-age=86400');
     expect(response.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=86400');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect((await response.arrayBuffer()).byteLength).toBe(3);

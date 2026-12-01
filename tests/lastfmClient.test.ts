@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  clearTrackDurationCache,
   clearUserInfoCache,
   fetchCapsule,
   fetchUserInfo,
+  MAX_SCROBBLE_PAGES,
   type FetchProgress,
 } from '@/lib/lastfmClient';
 
@@ -77,6 +79,7 @@ function baseOptions(fetcher: typeof fetch, extra: Record<string, unknown> = {})
 
 beforeEach(() => {
   clearUserInfoCache();
+  clearTrackDurationCache();
 });
 
 describe('fetchCapsule', () => {
@@ -318,15 +321,16 @@ describe('fetchCapsule', () => {
 
   it('fetches real durations for at most the 50 most played tracks', async () => {
     let durationCalls = 0;
-    const tracks = Array.from({ length: 60 }, (_, index) =>
+    const tracks = Array.from({ length: 60 }, (_, index) => [
       rawTrack(`Track ${index}`, 'Artist'),
-    );
+      rawTrack(`Track ${index}`, 'Artist'),
+    ]).flat();
 
     const fetcher = makeFetcher((url) => {
       const method = url.searchParams.get('method');
       if (method === 'user.getInfo') return json(USER_PAYLOAD);
       if (method === 'user.getRecentTracks') {
-        return json(recentPage({ page: 1, totalPages: 1, total: 60, tracks }));
+        return json(recentPage({ page: 1, totalPages: 1, total: 120, tracks }));
       }
       durationCalls += 1;
       return json({ track: { duration: '120000' } });
@@ -337,8 +341,86 @@ describe('fetchCapsule', () => {
     expect(durationCalls).toBe(50);
     expect(result.estimate.knownTracks).toBe(50);
     expect(result.estimate.fallbackTracks).toBe(10);
-    // 50 × 120s + 10 × 210s = 8100s = 135min
-    expect(result.estimate.minutes).toBe(135);
+    // 50 × 2 × 120s + 10 × 2 × 210s = 16200s = 270min
+    expect(result.estimate.minutes).toBe(270);
+  });
+
+  it('skips track.getInfo lookups for single-play tail tracks beyond the top 20', async () => {
+    let durationCalls = 0;
+    const tracks = Array.from({ length: 60 }, (_, index) =>
+      rawTrack(`OneOff ${index}`, 'Artist'),
+    );
+
+    const fetcher = makeFetcher((url) => {
+      const method = url.searchParams.get('method');
+      if (method === 'user.getInfo') return json(USER_PAYLOAD);
+      if (method === 'user.getRecentTracks') {
+        return json(recentPage({ page: 1, totalPages: 1, total: 60, tracks }));
+      }
+      durationCalls += 1;
+      return json({ track: { duration: '180000' } });
+    });
+
+    const result = await fetchCapsule(baseOptions(fetcher));
+
+    expect(durationCalls).toBe(20);
+    expect(result.estimate.knownTracks).toBe(20);
+    expect(result.estimate.fallbackTracks).toBe(40);
+  });
+
+  it('reuses cached track durations across capsules', async () => {
+    let durationCalls = 0;
+
+    const fetcher = makeFetcher((url) => {
+      const method = url.searchParams.get('method');
+      if (method === 'user.getInfo') return json(USER_PAYLOAD);
+      if (method === 'user.getRecentTracks') {
+        return json(
+          recentPage({
+            page: 1,
+            totalPages: 1,
+            total: 2,
+            tracks: [rawTrack('Creep', 'Radiohead'), rawTrack('Airbag', 'Radiohead')],
+          }),
+        );
+      }
+      durationCalls += 1;
+      return json({ track: { duration: '240000' } });
+    });
+
+    await fetchCapsule(baseOptions(fetcher));
+    const second = await fetchCapsule(baseOptions(fetcher));
+
+    expect(durationCalls).toBe(2);
+    expect(second.estimate.knownTracks).toBe(2);
+    expect(second.estimate.minutes).toBe(8);
+  });
+
+  it('caps scrobble pagination at MAX_SCROBBLE_PAGES', async () => {
+    let pageCalls = 0;
+
+    const fetcher = makeFetcher((url) => {
+      const method = url.searchParams.get('method');
+      if (method === 'user.getInfo') return json(USER_PAYLOAD);
+      if (method === 'user.getRecentTracks') {
+        pageCalls += 1;
+        const page = Number(url.searchParams.get('page'));
+        return json(
+          recentPage({
+            page,
+            totalPages: MAX_SCROBBLE_PAGES + 40,
+            total: (MAX_SCROBBLE_PAGES + 40) * 200,
+            tracks: [rawTrack('Creep', 'Radiohead')],
+          }),
+        );
+      }
+      return json({ track: { duration: '240000' } });
+    });
+
+    const result = await fetchCapsule(baseOptions(fetcher));
+
+    expect(pageCalls).toBe(MAX_SCROBBLE_PAGES);
+    expect(result.totalScrobbles).toBe(MAX_SCROBBLE_PAGES);
   });
 
   it('falls back when track.getInfo fails for a track', async () => {

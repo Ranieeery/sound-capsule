@@ -43,10 +43,17 @@ function fail(
   );
 }
 
-/** Stable metadata can be cached much longer than user-specific pages. */
-function cacheHeadersFor(method: string): Record<string, string> {
+/** Stable metadata and closed historical windows can be cached much longer. */
+function cacheHeadersFor(method: string, toSeconds?: number): Record<string, string> {
   if (method === 'track.getInfo') {
-    return cdnCacheHeaders(86_400, 604_800);
+    return cdnCacheHeaders(86_400, 604_800, 86_400);
+  }
+  if (
+    method === 'user.getRecentTracks' &&
+    typeof toSeconds === 'number' &&
+    toSeconds < Math.floor(Date.now() / 1000) - 3_600
+  ) {
+    return cdnCacheHeaders(3_600, 86_400);
   }
   return cdnCacheHeaders(300, 60);
 }
@@ -198,7 +205,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     return NextResponse.json(payload, {
-      headers: cacheHeadersFor(method),
+      headers: cacheHeadersFor(method, params.has('to') ? Number(params.get('to')) : undefined),
     });
   } catch (error) {
     const isTimeout =
