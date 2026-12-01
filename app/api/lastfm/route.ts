@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createRateLimiter, getClientIp, isCrossSiteRequest } from '@/lib/apiSecurity';
 import { cdnCacheHeaders, NO_STORE_HEADERS } from '@/lib/httpCache';
 import { APP_USER_AGENT } from '@/lib/site';
 
@@ -13,24 +14,32 @@ export const runtime = 'nodejs';
 const LASTFM_ENDPOINT = 'https://ws.audioscrobbler.com/2.0/';
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const UPSTREAM_TIMEOUT_MS = 10_000;
+const MAX_RANGE_SECONDS = 95 * 86_400;
 
 const ALLOWED_PARAMS: Record<string, readonly string[]> = {
   'user.getInfo': ['user'],
   'user.getRecentTracks': ['user', 'from', 'to', 'page', 'limit'],
-  'track.getInfo': ['artist', 'track', 'username', 'autocorrect'],
+  'track.getInfo': ['artist', 'track', 'autocorrect'],
 };
 
 const INTEGER_BOUNDS: Record<string, readonly [number, number]> = {
   from: [0, 4_102_444_800],
   to: [0, 4_102_444_800],
-  page: [1, 100_000],
+  page: [1, 250],
   limit: [1, 200],
 };
 
-function fail(code: string, message: string, status: number): NextResponse {
+const rateLimiter = createRateLimiter({ maxRequests: 180, windowMs: 60_000 });
+
+function fail(
+  code: string,
+  message: string,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): NextResponse {
   return NextResponse.json(
     { error: code, message },
-    { status, headers: NO_STORE_HEADERS },
+    { status, headers: { ...NO_STORE_HEADERS, ...extraHeaders } },
   );
 }
 
@@ -39,9 +48,7 @@ function cacheHeadersFor(method: string): Record<string, string> {
   if (method === 'track.getInfo') {
     return cdnCacheHeaders(86_400, 604_800);
   }
-  // user.getInfo and user.getRecentTracks; the latter has a changing `to`
-  // parameter, so CDN hits are limited anyway.
-  return cdnCacheHeaders(method === 'user.getRecentTracks' ? 300 : 300, 60);
+  return cdnCacheHeaders(300, 60);
 }
 
 function sanitizeText(value: string, maxLength: number): string | null {
@@ -52,6 +59,20 @@ function sanitizeText(value: string, maxLength: number): string | null {
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
+  if (isCrossSiteRequest(request)) {
+    return fail('forbidden', 'Cross-site requests are not allowed.', 403);
+  }
+
+  const clientIp = getClientIp(request);
+  if (clientIp) {
+    const rate = rateLimiter.check(clientIp);
+    if (!rate.allowed) {
+      return fail('rate_limit', 'Too many requests. Please try again shortly.', 429, {
+        'Retry-After': String(rate.retryAfterSeconds),
+      });
+    }
+  }
+
   let requestUrl: URL;
   try {
     requestUrl = new URL(request.url);
@@ -105,12 +126,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       continue;
     }
 
-    const sanitized = sanitizeText(value, key === 'user' || key === 'username' ? 64 : 512);
+    const sanitized = sanitizeText(value, key === 'user' ? 64 : 512);
     if (!sanitized) {
       return fail('invalid_request', `Parameter "${key}" is invalid.`, 400);
     }
 
-    if ((key === 'user' || key === 'username') && !USERNAME_PATTERN.test(sanitized)) {
+    if (key === 'user' && !USERNAME_PATTERN.test(sanitized)) {
       return fail('invalid_request', `Parameter "${key}" is not a valid Last.fm username.`, 400);
     }
 
@@ -126,8 +147,13 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   if (params.has('from') && params.has('to')) {
-    if (Number(params.get('from')) > Number(params.get('to'))) {
+    const fromSeconds = Number(params.get('from'));
+    const toSeconds = Number(params.get('to'));
+    if (fromSeconds > toSeconds) {
       return fail('invalid_request', 'Parameter "from" must not be after "to".', 400);
+    }
+    if (toSeconds - fromSeconds > MAX_RANGE_SECONDS) {
+      return fail('invalid_request', 'The requested date range exceeds the maximum allowed window.', 400);
     }
   }
 

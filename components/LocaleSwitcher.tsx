@@ -61,7 +61,8 @@ export function LocaleSwitcher() {
     triggerRef.current?.focus();
     if (nextLocale === locale) return;
 
-    document.cookie = `NEXT_LOCALE=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
+    const secureFlag = window.location.protocol === 'https:' ? '; secure' : '';
+    document.cookie = `NEXT_LOCALE=${nextLocale}; path=/; max-age=31536000; samesite=lax${secureFlag}`;
     router.replace(pathname, { locale: nextLocale });
   }
 
