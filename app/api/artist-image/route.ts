@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createRateLimiter, getClientIp, isCrossSiteRequest } from '@/lib/apiSecurity';
 import { pickBestArtistMatch, type DeezerArtistLike } from '@/lib/artistMatch';
 import { cdnCacheHeaders, NO_STORE_HEADERS } from '@/lib/httpCache';
 import { APP_USER_AGENT } from '@/lib/site';
@@ -18,6 +19,8 @@ const CACHE_HEADERS = cdnCacheHeaders(86_400, 604_800);
 const DEEZER_TIMEOUT_MS = 8_000;
 const MAX_NAME_LENGTH = 256;
 
+const rateLimiter = createRateLimiter({ maxRequests: 30, windowMs: 60_000 });
+
 interface DeezerArtist extends DeezerArtistLike {
   id?: number;
 }
@@ -27,11 +30,33 @@ interface DeezerSearchResponse {
   error?: { message?: string; type?: string; code?: number } | string;
 }
 
-function fail(code: string, message: string, status: number): NextResponse {
-  return NextResponse.json({ error: code, message }, { status, headers: NO_STORE_HEADERS });
+function fail(
+  code: string,
+  message: string,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): NextResponse {
+  return NextResponse.json(
+    { error: code, message },
+    { status, headers: { ...NO_STORE_HEADERS, ...extraHeaders } },
+  );
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
+  if (isCrossSiteRequest(request)) {
+    return fail('forbidden', 'Cross-site requests are not allowed.', 403);
+  }
+
+  const clientIp = getClientIp(request);
+  if (clientIp) {
+    const rate = rateLimiter.check(clientIp);
+    if (!rate.allowed) {
+      return fail('rate_limit', 'Too many requests. Please try again shortly.', 429, {
+        'Retry-After': String(rate.retryAfterSeconds),
+      });
+    }
+  }
+
   let requestUrl: URL;
   try {
     requestUrl = new URL(request.url);

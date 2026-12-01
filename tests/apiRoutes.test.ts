@@ -5,8 +5,8 @@ import { GET as lastfmRoute } from '@/app/api/lastfm/route';
 
 const originalFetch = globalThis.fetch;
 
-function request(path: string): Request {
-  return new Request(`http://localhost${path}`);
+function request(path: string, headers?: HeadersInit): Request {
+  return new Request(`http://localhost${path}`, headers ? { headers } : undefined);
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -169,6 +169,42 @@ describe('GET /api/lastfm', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toMatchObject({ error: 6 });
   });
+
+  it('rejects page > 250 and date ranges exceeding 95 days', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const badPage = await lastfmRoute(
+      request('/api/lastfm?method=user.getRecentTracks&user=ranieri&page=251'),
+    );
+    expect(badPage.status).toBe(400);
+
+    const tooLong = await lastfmRoute(
+      request('/api/lastfm?method=user.getRecentTracks&user=ranieri&from=1700000000&to=1708300000'),
+    );
+    expect(tooLong.status).toBe(400);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects cross-site requests and enforces per-IP rate limiting', async () => {
+    const crossSite = await lastfmRoute(
+      request('/api/lastfm?method=user.getInfo&user=ranieri', {
+        'sec-fetch-site': 'cross-site',
+      }),
+    );
+    expect(crossSite.status).toBe(403);
+
+    const dedicatedIp = { 'x-forwarded-for': '198.51.100.77' };
+    for (let i = 0; i < 180; i += 1) {
+      const res = await lastfmRoute(request('/api/lastfm?method=invalid', dedicatedIp));
+      expect(res.status).toBe(400);
+    }
+
+    const limited = await lastfmRoute(request('/api/lastfm?method=invalid', dedicatedIp));
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);
+    expect((await limited.json()).error).toBe('rate_limit');
+  });
 });
 
 describe('GET /api/artist-image', () => {
@@ -225,10 +261,27 @@ describe('GET /api/artist-image', () => {
     expect(response.status).toBe(400);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it('rejects cross-site requests', async () => {
+    const response = await artistImageRoute(
+      request('/api/artist-image?name=Radiohead', { 'sec-fetch-site': 'cross-site' }),
+    );
+    expect(response.status).toBe(403);
+  });
 });
 
 describe('GET /api/image-proxy', () => {
-  it('rejects every host that is not *.dzcdn.net', async () => {
+  it('rejects cross-site requests', async () => {
+    const response = await imageProxyRoute(
+      request(
+        `/api/image-proxy?url=${encodeURIComponent('https://cdn-images.dzcdn.net/x.jpg')}`,
+        { 'sec-fetch-site': 'cross-site' },
+      ),
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it('rejects every host that is not *.dzcdn.net, custom ports, and embedded credentials', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -236,6 +289,8 @@ describe('GET /api/image-proxy', () => {
       'https://evil.example.com/image.png',
       'https://dzcdn.net.evil.com/image.png',
       'http://cdn-images.dzcdn.net/image.png',
+      'https://cdn-images.dzcdn.net:8443/image.png',
+      'https://user:pass@cdn-images.dzcdn.net/image.png',
     ]) {
       const response = await imageProxyRoute(
         request(`/api/image-proxy?url=${encodeURIComponent(target)}`),
@@ -269,9 +324,58 @@ describe('GET /api/image-proxy', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
     expect(response.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=86400');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect((await response.arrayBuffer()).byteLength).toBe(3);
+  });
+
+  it('blocks a 302 redirect to an external host without making a second fetch', async () => {
+    const fetchSpy = vi.fn(async () =>
+      new Response(null, {
+        status: 302,
+        headers: { Location: 'https://evil.example.com/secret.jpg' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const response = await imageProxyRoute(
+      request(
+        `/api/image-proxy?url=${encodeURIComponent('https://cdn-images.dzcdn.net/x.jpg')}`,
+      ),
+    );
+
+    expect(response.status).toBe(400);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a 302 redirect within *.dzcdn.net', async () => {
+    let call = 0;
+    const fetchSpy = vi.fn(async () => {
+      call += 1;
+      if (call === 1) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: 'https://e-cdns-images.dzcdn.net/final.webp' },
+        });
+      }
+      return new Response(new Uint8Array([4, 5, 6, 7]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/webp' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const response = await imageProxyRoute(
+      request(
+        `/api/image-proxy?url=${encodeURIComponent('https://cdn-images.dzcdn.net/x.jpg')}`,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/webp');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect((await response.arrayBuffer()).byteLength).toBe(4);
   });
 
   it('rejects a redirect that leaves the allowed host', async () => {
@@ -296,25 +400,59 @@ describe('GET /api/image-proxy', () => {
     expect(response.status).toBe(400);
   });
 
-  it('rejects non-image payloads', async () => {
+  it('rejects non-image payloads and SVG images', async () => {
+    for (const contentType of ['text/html', 'image/svg+xml']) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            new Response('<svg></svg>', {
+              status: 200,
+              headers: { 'Content-Type': contentType },
+            }),
+        ),
+      );
+
+      const response = await imageProxyRoute(
+        request(
+          `/api/image-proxy?url=${encodeURIComponent('https://cdn-images.dzcdn.net/x.jpg')}`,
+        ),
+      );
+
+      expect(response.status).toBe(502);
+    }
+  });
+
+  it('aborts chunked streams that exceed 12 MB without Content-Length', async () => {
+    const chunk = new Uint8Array(5 * 1024 * 1024);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+
     vi.stubGlobal(
       'fetch',
       vi.fn(
         async () =>
-          new Response('<html></html>', {
+          new Response(stream, {
             status: 200,
-            headers: { 'Content-Type': 'text/html' },
+            headers: { 'Content-Type': 'image/jpeg' },
           }),
       ),
     );
 
     const response = await imageProxyRoute(
       request(
-        `/api/image-proxy?url=${encodeURIComponent('https://cdn-images.dzcdn.net/x.jpg')}`,
+        `/api/image-proxy?url=${encodeURIComponent('https://cdn-images.dzcdn.net/huge.jpg')}`,
       ),
     );
 
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(200);
+    await expect(response.arrayBuffer()).rejects.toThrow();
   });
 });
 
