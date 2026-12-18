@@ -4,7 +4,7 @@ import { cdnCacheHeaders, NO_STORE_HEADERS } from '@/lib/httpCache';
 import { APP_USER_AGENT } from '@/lib/site';
 
 /**
- * Same-origin image proxy for Deezer's CDN. Serving the hero image from our
+ * Same-origin image proxy for Deezer and Last.fm CDNs. Serving covers from our
  * origin keeps the Canvas 2D PNG export free of "tainted canvas" errors, while
  * the strict host whitelist, manual redirect validation, MIME allowlist, and
  * stream byte cap prevent this route from becoming an SSRF or XSS vector.
@@ -14,13 +14,14 @@ export const runtime = 'nodejs';
 
 const CACHE_HEADERS = cdnCacheHeaders(86_400, 604_800, 86_400);
 const DEEZER_HOST_PATTERN = /(^|\.)dzcdn\.net$/i;
+const LASTFM_IMAGE_HOST_PATTERN = /^lastfm\.freetls\.fastly\.net$/i;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
-const rateLimiter = createRateLimiter({ maxRequests: 30, windowMs: 60_000 });
+const rateLimiter = createRateLimiter({ maxRequests: 60, windowMs: 60_000 });
 
 function fail(
   code: string,
@@ -40,7 +41,8 @@ function isAllowedImageUrl(value: URL): boolean {
     !value.username &&
     !value.password &&
     value.port === '' &&
-    DEEZER_HOST_PATTERN.test(value.hostname)
+    (DEEZER_HOST_PATTERN.test(value.hostname) ||
+      LASTFM_IMAGE_HOST_PATTERN.test(value.hostname))
   );
 }
 

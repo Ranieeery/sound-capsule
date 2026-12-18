@@ -3,6 +3,8 @@ import { DEFAULT_TRACK_DURATION_SECONDS, MAX_DURATION_LOOKUPS } from '@/lib/peri
 export interface Scrobble {
   name: string;
   artist: string;
+  uts?: number;
+  imageUrl?: string;
 }
 
 export interface TrackCount {

@@ -319,7 +319,7 @@ describe('fetchCapsule', () => {
     ).rejects.toMatchObject({ code: 'cancelled' });
   });
 
-  it('fetches real durations for at most the 50 most played tracks', async () => {
+  it('fetches real durations for at most the 15 most played tracks', async () => {
     let durationCalls = 0;
     const tracks = Array.from({ length: 60 }, (_, index) => [
       rawTrack(`Track ${index}`, 'Artist'),
@@ -338,14 +338,14 @@ describe('fetchCapsule', () => {
 
     const result = await fetchCapsule(baseOptions(fetcher));
 
-    expect(durationCalls).toBe(50);
-    expect(result.estimate.knownTracks).toBe(50);
-    expect(result.estimate.fallbackTracks).toBe(10);
-    // 50 × 2 × 120s + 10 × 2 × 210s = 16200s = 270min
-    expect(result.estimate.minutes).toBe(270);
+    expect(durationCalls).toBe(15);
+    expect(result.estimate.knownTracks).toBe(15);
+    expect(result.estimate.fallbackTracks).toBe(45);
+    // 15 × 2 × 120s + 45 × 2 × 210s = 22500s = 375min
+    expect(result.estimate.minutes).toBe(375);
   });
 
-  it('skips track.getInfo lookups for single-play tail tracks beyond the top 20', async () => {
+  it('skips track.getInfo lookups for single-play tail tracks beyond the top 10', async () => {
     let durationCalls = 0;
     const tracks = Array.from({ length: 60 }, (_, index) =>
       rawTrack(`OneOff ${index}`, 'Artist'),
@@ -363,9 +363,9 @@ describe('fetchCapsule', () => {
 
     const result = await fetchCapsule(baseOptions(fetcher));
 
-    expect(durationCalls).toBe(20);
-    expect(result.estimate.knownTracks).toBe(20);
-    expect(result.estimate.fallbackTracks).toBe(40);
+    expect(durationCalls).toBe(10);
+    expect(result.estimate.knownTracks).toBe(10);
+    expect(result.estimate.fallbackTracks).toBe(50);
   });
 
   it('reuses cached track durations across capsules', async () => {

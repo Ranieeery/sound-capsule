@@ -3,7 +3,9 @@
     "title": "Sound Capsule — Last.fm 사운드 캡슐",
     "description": "Last.fm 스크로블을 바로 공유할 수 있는 세로형 1080×1920 카드로 변환합니다. 로그인과 데이터베이스가 필요 없고, 프로필을 저장하지 않습니다.",
     "ogTitle": "Last.fm을 위한 Sound Capsule",
-    "ogDescription": "나의 음악 요약을 담아 스토리에 공유할 수 있는 1080×1920 카드."
+    "ogDescription": "나의 음악 요약을 담아 스토리에 공유할 수 있는 1080×1920 카드.",
+    "wrappedTitle": "Sound Wrapped {year} · Sound Capsule",
+    "wrappedDescription": "Sound Capsule에서 만나는 Last.fm 음악 연말 결산: 아티스트, 곡, 월별 기록, 청취 습관과 공유용 1080×1920 카드."
   },
   "Header": {
     "skip": "양식으로 건너뛰기",
@@ -57,8 +59,8 @@
     },
     "estimate": {
       "label": "예상 시간 (≈)",
-      "short": "상위 50곡 실제 재생 시간 + 3.5분 추정",
-      "tooltip": "Last.fm은 총 청취 시간을 제공하지 않습니다. 가장 많이 들은 약 50곡은 track.getInfo로 실제 재생 시간을 조회하고, 나머지 곡과 재생 시간 정보가 없는 곡은 3.5분으로 계산합니다. 표시되는 값은 근사치입니다.",
+      "short": "상위 15곡 실제 재생 시간 + 3.5분 추정",
+      "tooltip": "Last.fm은 총 청취 시간을 제공하지 않습니다. 가장 많이 들은 약 15곡은 track.getInfo로 실제 재생 시간을 조회하고, 나머지 곡과 재생 시간 정보가 없는 곡은 3.5분으로 계산합니다. 표시되는 값은 근사치입니다.",
       "details": "실제 재생 시간이 있는 {known}곡 · 추정 {fallback}곡"
     },
     "progress": {
@@ -78,7 +80,7 @@
       "invalid_user": "Last.fm에서 사용자를 찾을 수 없습니다.",
       "private": "이 사용자의 스크로블이 비공개로 설정되어 있습니다. Last.fm에서 \"최근 청취 표시\"를 켜고 다시 시도해 주세요.",
       "no_scrobbles": "이 기간에 스크로블이 없습니다.",
-      "rate_limit": "Last.fm 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.",
+      "rate_limit": "Sound Capsule은 무료 프로젝트이며, 현재 Last.fm API 요청 한도에 도달했습니다. 몇 분 후 다시 시도해 주세요.",
       "network": "연결에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
       "missing_api_key": "서버에 Last.fm API 키(LASTFM_API_KEY)가 없습니다.",
       "server_error": "현재 Last.fm에 접속할 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -130,5 +132,303 @@
     "title": "문제가 발생했습니다",
     "description": "지금 이 페이지를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
     "retry": "다시 시도"
+  },
+  "Wrapped": {
+    "banner": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "titleOngoing": "1월 1일부터 오늘까지, 음악으로 채운 나의 한 해.",
+      "titleClosed": "첫 재생부터 마지막 재생까지, 음악으로 본 나의 {year}년.",
+      "subtitle": "{year}년의 아티스트, 곡, 월별 흐름과 청취 습관을 담은 결산, 스토리에 바로 올릴 카드까지.",
+      "cta": "결산 열기",
+      "dismiss": "Wrapped 배너 닫기",
+      "reopen": "Wrapped {year}",
+      "cardScrobbles": "{year}년 스크로블",
+      "cardArtist": "올해의 아티스트",
+      "cardYearLabel": "음악으로 채운 한 해"
+    },
+    "nav": {
+      "brand": "Sound Wrapped",
+      "soundOn": "사운드",
+      "soundOnTitle": "사운드 끄기",
+      "soundOffTitle": "사운드 켜기",
+      "soundMutedToast": "사운드가 꺼졌습니다.",
+      "soundEnabledToast": "사운드가 켜졌습니다 · 잔잔한 배경음과 효과음이 재생됩니다.",
+      "soundUnsupported": "이 브라우저는 오디오를 지원하지 않아 사운드 없이 진행됩니다.",
+      "soundFailed": "이 브라우저에서 사운드를 시작할 수 없습니다.",
+      "pause": "일시정지",
+      "resume": "재개",
+      "replay": "다시 보기",
+      "pauseTitle": "자동 넘김 일시정지",
+      "resumeTitle": "자동 넘김 재개",
+      "replayTitle": "처음부터 다시 보기",
+      "close": "닫기",
+      "closeAria": "Wrapped 닫기",
+      "prev": "이전",
+      "next": "다음",
+      "prevAria": "이전 슬라이드",
+      "nextAria": "다음 슬라이드",
+      "counter": "{current} / {total}",
+      "hint": "스페이스 일시정지 · ← →",
+      "progressGroup": "결산 진행 상태",
+      "goToSlide": "{index}번 슬라이드로 이동: {label}",
+      "slideAria": "슬라이드 {index}/{total}: {label}"
+    },
+    "prompt": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "title": "Last.fm 사용자 이름이 무엇인가요?",
+      "subtitle": "{year}년 결산을 만들려면 사용자 이름을 입력하세요. 언어와 테마 외에는 저장되지 않습니다.",
+      "cta": "결산 만들기",
+      "foot": "공개 프로필 · 메모리 내에서만 처리"
+    },
+    "loading": {
+      "eyebrow": "{year}년 불러오는 중",
+      "title": "나의 결산을 만드는 중",
+      "subtitle": "@{username}님의 {range} 연간 차트와 월별 데이터를 조회하고 있습니다.",
+      "user": "사용자 확인 중...",
+      "userDetail": "user.getInfo · 1회 호출",
+      "charts": "연간 및 분기별 차트 조회 중...",
+      "chartsDetail": "집계 차트 {done} / {total}",
+      "months": "월별 데이터와 청취 시간 샘플을 읽는 중...",
+      "monthsDetail": "{done} / {total}개월",
+      "durations": "청취 시간 추정 중...",
+      "durationsDetail": "트랙 길이를 확인하는 중...",
+      "images": "앨범 커버 및 사진 불러오는 중...",
+      "imagesDetail": "Last.fm + Deezer + 기하학 아트워크",
+      "rateLimit": "요청 가능 시간 대기 중 ({seconds}초)...",
+      "rateLimitWarn": "일시적 요청 한도에 도달했습니다. 진행 상태를 유지한 채 초기화를 기다리는 중입니다.",
+      "cancel": "불러오기 취소",
+      "foot": "집계 차트 · 약 25회 호출"
+    },
+    "error": {
+      "eyebrow": "생성할 수 없음",
+      "privateTitle": "비공개 스크로블",
+      "emptyTitle": "스크로블을 찾을 수 없음",
+      "genericTitle": "결산을 불러오지 못했습니다",
+      "rateLimitTitle": "일시적 한도 도달",
+      "retry": "다른 사용자 시도",
+      "back": "홈으로 돌아가기",
+      "foot": "로그인 없음 · 저장 없음"
+    },
+    "partialBadge": "일부 요약 · 블록당 최대 250페이지",
+    "startedAfterNote": "{date}부터",
+    "slides": {
+      "cover": {
+        "label": "표지",
+        "eyebrow": "Sound Wrapped · {year}",
+        "title": "음악으로 채운 한 해.",
+        "subtitle": "{range} 동안 듣고, 반복하고, 새로 발견한 음악을 담은 오직 나만의 결산.",
+        "storiesChip": "스토리 {count}개",
+        "hint": "스와이프, 가운데 탭으로 일시정지 또는 ← →"
+      },
+      "total": {
+        "label": "전체 기록",
+        "eyebrowOngoing": "올해 지금까지",
+        "eyebrowClosed": "마무리된 한 해",
+        "unit": "{year}년 스크로블",
+        "hours": "청취 시간",
+        "fullDays": "일 꼬박 들은 음악",
+        "perDay": "하루 평균 스크로블",
+        "musicPerDay": "하루 음악 시간",
+        "sub": "{year}년 동안 {uniqueArtists}팀의 아티스트와 {uniqueTracks}곡의 서로 다른 트랙을 들었습니다."
+      },
+      "artist": {
+        "label": "올해의 아티스트",
+        "eyebrow": "나의 올해의 아티스트",
+        "marquee": "나의 올해의 아티스트 · {artist} · {totalArtists}팀 중 #1 · {quarters}개 분기 함께함 ·",
+        "plays": "회 재생",
+        "listening": "청취 시간",
+        "share": "한 해 비중",
+        "quartersTitle": "{artist}와 함께한 분기",
+        "quartersRatio": "{quarters}/4",
+        "sub": "{year}년 4개 분기 중 {quarters}개 분기 동안 {artist}의 음악을 들었습니다.",
+        "badge": "{totalArtists}팀 중 #1"
+      },
+      "topArtists": {
+        "label": "상위 아티스트",
+        "eyebrow": "나의 TOP 5",
+        "title": "가장 자주 찾은 아티스트",
+        "rowMeta": "한 해의 {share}% · {quarters}개 분기",
+        "playsLabel": "{count}회 재생",
+        "footer": "이 다섯 팀이 총 {plays}회 재생되어 기간 내 전체 청취의 {share}%를 차지했습니다."
+      },
+      "track": {
+        "label": "올해의 곡",
+        "eyebrow": "나의 올해의 곡",
+        "sideA": "A면 · {year}",
+        "mostPlayed": "가장 많이 들은 곡",
+        "plays": "회 재생",
+        "withTrack": "이 곡과 함께",
+        "ofArtist": "{artist} 전체 중",
+        "routineCopy": "일 간격으로 재생(평균).",
+        "routineBold": "거의 일상이네요.",
+        "badge": "{totalTracks}곡 중 #1"
+      },
+      "topTracks": {
+        "label": "상위 곡",
+        "eyebrow": "나의 TOP 5",
+        "title": "계속 반복해서 들은 곡",
+        "playsLabel": "{count}회 재생",
+        "footer": "{year}년 동안 서로 다른 {totalTracks}곡을 들었고, 이 다섯 곡으로 가장 많이 돌아왔습니다."
+      },
+      "topAlbums": {
+        "label": "상위 앨범",
+        "eyebrow": "올해의 앨범",
+        "title": "가장 많이 돌린 앨범",
+        "playsLabel": "{count}회 재생",
+        "styleAlbum": "앨범 통째로 듣기 파",
+        "styleSingle": "싱글 위주 파",
+        "styleBalanced": "앨범과 싱글 균형파",
+        "footer": "{year}년 동안 서로 다른 {totalAlbums}장의 앨범을 들었고, 이 다섯 장이 재생을 이끌었습니다."
+      },
+      "seasons": {
+        "label": "한 해의 흐름",
+        "eyebrow": "타임라인",
+        "title": "{year}년의 4가지 계절",
+        "quarterLabel": "{quarter}분기",
+        "playsLabel": "{count}회 재생",
+        "sub": "사운드트랙의 각 분기를 이끈 주인공 아티스트입니다.",
+        "footer": "{year}년 분기별 순위"
+      },
+      "months": {
+        "label": "월별 기록",
+        "eyebrow": "달마다 달라진 한 해",
+        "peakLabel": "가장 뜨거웠던 달",
+        "scrobbles": "스크로블",
+        "chartAria": "{year}년 월별 스크로블 차트. 최고 기록은 {month}의 {count} 스크로블입니다.",
+        "note": "기간 비례 월평균 · 동일 스케일 막대",
+        "aboveAvg": "월평균 대비 초과",
+        "monthShare": "{month} 한 달이 차지한 비중",
+        "footer": "재생 버튼을 가장 많이 누른 달은 {month}, 무려 {count}번이었습니다."
+      },
+      "heatmap": {
+        "label": "청취 지도",
+        "eyebrow": "나의 청취 지도",
+        "goldenHour": "골든 아워",
+        "hourSuffix": "{hour}시",
+        "goldenCopy": "의 스크로블이 이 시간에 몰렸어요",
+        "gridAria": "요일 및 시간대별 청취 히트맵. 정점은 {day} {hour}시입니다.",
+        "less": "적음",
+        "more": "많음",
+        "byShift": "시간대별 패턴",
+        "peakHours": "피크 시간대",
+        "shifts": {
+          "dawn": "새벽",
+          "morning": "오전",
+          "afternoon": "오후",
+          "night": "밤"
+        },
+        "lateNight": "22시~자정",
+        "favoriteDay": "가장 좋아한 요일 · 샘플의 {share}%",
+        "summary": "공식 {day} 올빼미. 가장 뜨거운 시간은 {day} {hour}시이며, 전체의 {nightShare}%가 18시부터 자정 사이에 재생됩니다.",
+        "footer": "{sample} 스크로블 샘플 · 현지 시간"
+      },
+      "curiosities": {
+        "label": "음악적 일편단심",
+        "eyebrow": "집중도 & 다양성",
+        "title": "숫자로 보는 한 해",
+        "accent": "(그리고 취향 습관)",
+        "halfYearK": "한 해의 절반",
+        "halfYearUnit": "팀",
+        "halfYearNote": "만으로 전체 재생의 50%를 채웠습니다",
+        "artistsK": "다른 아티스트",
+        "artistsNote": "한 해 동안 스쳐 간 수",
+        "tracksK": "다른 곡",
+        "tracksNote": "기간 내 재생된 곡",
+        "albumsK": "다른 앨범",
+        "albumsNote": "{year}년에 들은 앨범",
+        "top5K": "TOP 5 비중",
+        "top5Note": "전체 청취에서 차지한 비율",
+        "sub": "최애를 가까이 두고 반복하는 마음과 새로운 이름을 탐색하는 균형입니다.",
+        "footerBold": "해석:",
+        "footerText": "최애에 대한 의리, 계속 움직이는 카탈로그."
+      },
+      "discoveries": {
+        "label": "새로운 발견",
+        "eyebrow": "카탈로그의 새 얼굴",
+        "title": "{year}년에 삶에 들어온 아티스트",
+        "rankBadge": "올해 #{rank}",
+        "playsLabel": "{count}회 재생",
+        "sub": "Last.fm 기록이 사실상 올해 시작된 TOP 25 내 아티스트들입니다.",
+        "footer": "전체 기록과의 비교"
+      },
+      "fun": {
+        "eyebrow": "유쾌한 포인트 · {index}/{total}",
+        "bookends": {
+          "label": "시작과 끝",
+          "title": "첫 재생부터 마지막 재생까지",
+          "firstTag": "첫 재생",
+          "lastRecent": "가장 최근 재생",
+          "lastClosed": "마지막 재생",
+          "bridge": "{days}일 · {plays}회 재생 후",
+          "subOngoing": "{firstDate}의 첫 곡부터 {lastDate}의 최근 곡까지. 올해의 플레이리스트는 아직 진행 중입니다.",
+          "subClosed": "새해가 밝자마자 시작된 음악이 12월의 마지막 몇 분까지 계속 이어졌습니다.",
+          "footer": "{range} · 현지 시간"
+        },
+        "onetime": {
+          "label": "스쳐 간 인연",
+          "title": "단 한 번의 만남",
+          "unit": "단 1회만 스크로블한 아티스트",
+          "left": "1 스크로블",
+          "right": "그 뒤로 다시 안 들음",
+          "sub": "들은 아티스트 {totalArtists}팀 중 {pct}%는 딱 한 번만 스쳐 갔습니다.",
+          "footer": "{range} · 카탈로그 탐험"
+        },
+        "insomnia": {
+          "label": "인증된 불면증",
+          "title": "인증된 불면증",
+          "window": "의 재생이 새벽 시간대",
+          "peak": "0시~5시 · 정점은 {hour}시",
+          "rhythm": "24시간 리듬",
+          "highlight": "0시–5시 강조",
+          "sub": "공식 심야 청취자: 도시가 잠든 뒤에도 이어폰은 여전히 켜져 있습니다.",
+          "footer": "{sample} 스크로블 샘플 · 0시–5시 구간"
+        },
+        "duo": {
+          "label": "진지한 관계 × 짧은 썸",
+          "title": "진지한 관계 × 짧은 썸",
+          "serious": "장기 연애",
+          "loyalty": "충성도",
+          "quartersSlash": "/4분기",
+          "fling": "짧은 열정",
+          "onlyIn": "{quarter}에만",
+          "plays": "회 재생",
+          "sub": "일 년 내내 함께 가는 아티스트가 있는가 하면, 한 분기를 통째로 지배하는 집착도 있죠.",
+          "footer": "{range} · 분기별 출현"
+        },
+        "surto": {
+          "label": "폭주한 달",
+          "title": "{month}의 대폭주",
+          "aboveAvg": "월평균 대비",
+          "peakTitle": "{month} 집중 조명",
+          "peakSubtitle": "전체 기간의 {share}%를 차지했습니다",
+          "scrobbles": "스크로블",
+          "sub": "볼륨을 끝까지 올리고 음악에 푹 빠졌던 시기가 있었다면, 바로 {month}였습니다.",
+          "footer": "비례 평균 대비 편차"
+        },
+        "virada": {
+          "label": "반전",
+          "title": "한 해의 대반전",
+          "q1Leader": "1분기 1위 ·",
+          "q1": "1분기",
+          "q4": "4분기",
+          "plays": "회 재생",
+          "q1Chip": "1분기 · #1",
+          "q2Chip": "2분기",
+          "q3Chip": "3분기",
+          "q4Chip": "4분기 · 0",
+          "subOngoing": "{artist}는 1분기에 1위였지만 4분기에는 지금까지 0회로, 막판에는 한 번도 재생되지 않았어요.",
+          "subClosed": "{artist}는 1분기에 1위였지만 4분기에는 0회로, 연말에는 단 한 번도 틀지 않았어요.",
+          "footer": "1분기 → 4분기 비교 · 분기별 차트"
+        }
+      },
+      "final": {
+        "label": "최종 카드",
+        "eyebrow": "카드가 완성되었습니다",
+        "title": "나의 {year}년을 간직하세요.",
+        "showUsername": "사용자 이름 표시",
+        "meta": "1080×1920 · 스토리 공유용",
+        "replay": "다시 보기 ↺"
+      }
+    }
   }
 }

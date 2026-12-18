@@ -81,6 +81,10 @@ function similarity(query: string, candidate: string): number {
   return Math.min(0.88, jaccard * 0.45 + levenshteinRatio * 0.4 + containsBonus);
 }
 
+export function textSimilarity(query: string, candidate: string): number {
+  return similarity(query, candidate);
+}
+
 /** Returns the best matching artist that actually has an image, or null. */
 export function pickBestArtistMatch<T extends DeezerArtistLike>(
   query: string,

@@ -3,7 +3,9 @@
     "title": "Sound Capsule — Last.fmのサウンドカプセル",
     "description": "Last.fmのスクロブルを、共有できる縦型1080×1920カードに。ログイン不要・データベース不要・プロフィールは保存しません。",
     "ogTitle": "Last.fmのためのSound Capsule",
-    "ogDescription": "あなたの音楽まとめを、ストーリーズ用の1080×1920カードに。"
+    "ogDescription": "あなたの音楽まとめを、ストーリーズ用の1080×1920カードに。",
+    "wrappedTitle": "Sound Wrapped {year} · Sound Capsule",
+    "wrappedDescription": "Sound Capsuleで振り返るLast.fmの音楽まとめ。アーティスト、楽曲、月別データ、聴取習慣、共有できる1080×1920カード。"
   },
   "Header": {
     "skip": "フォームへスキップ",
@@ -57,8 +59,8 @@
     },
     "estimate": {
       "label": "推定再生時間（約）",
-      "short": "上位50曲の実測値＋その他3.5分換算。",
-      "tooltip": "Last.fm APIは合計再生時間を返しません。上位約50曲はtrack.getInfoで実際の長さを取得し、それ以外や長さが不明な曲は3.5分として概算しています。表示される値は目安です。",
+      "short": "上位15曲の実測値＋その他3.5分換算。",
+      "tooltip": "Last.fm APIは合計再生時間を返しません。上位約15曲はtrack.getInfoで実際の長さを取得し、それ以外や長さが不明な曲は3.5分として概算しています。表示される値は目安です。",
       "details": "実測{known}曲 · 推定{fallback}曲。"
     },
     "progress": {
@@ -78,7 +80,7 @@
       "invalid_user": "Last.fmでユーザーが見つかりません。",
       "private": "このユーザーのスクロブルは非公開です。Last.fmで「最近の再生を公開」を有効にしてから再試行してください。",
       "no_scrobbles": "この期間のスクロブルが見つかりません。",
-      "rate_limit": "Last.fmのリクエスト制限に達しました。しばらく待ってから再試行してください。",
+      "rate_limit": "Sound Capsuleは無料のプロジェクトであり、現在Last.fm APIのリクエスト制限に達しています。数分待ってからもう一度お試しください。",
       "network": "接続に失敗しました。インターネット接続を確認して再試行してください。",
       "missing_api_key": "サーバーにLast.fm APIキー（LASTFM_API_KEY）が設定されていません。",
       "server_error": "Last.fmが現在利用できません。しばらくしてから再試行してください。",
@@ -130,5 +132,303 @@
     "title": "エラーが発生しました",
     "description": "現在このページを読み込めません。もう一度お試しください。",
     "retry": "再試行"
+  },
+  "Wrapped": {
+    "banner": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "titleOngoing": "1月1日から今日までの、あなたの音楽の1年。",
+      "titleClosed": "最初の一曲から最後の一曲まで、あなたの{year}年。",
+      "subtitle": "{year}年のアーティスト、楽曲、月別推移、聴取習慣を振り返るまとめと、ストーリーズ用カード。",
+      "cta": "まとめを開く",
+      "dismiss": "Wrappedバナーを閉じる",
+      "reopen": "Wrapped {year}",
+      "cardScrobbles": "{year}年のスクロブル",
+      "cardArtist": "今年のアーティスト",
+      "cardYearLabel": "あなたの音楽の1年"
+    },
+    "nav": {
+      "brand": "Sound Wrapped",
+      "soundOn": "サウンド",
+      "soundOnTitle": "サウンドをオフにする",
+      "soundOffTitle": "サウンドをオンにする",
+      "soundMutedToast": "サウンドをオフにしました。",
+      "soundEnabledToast": "サウンドをオンにしました。アンビエントBGMと効果音が流れます。",
+      "soundUnsupported": "お使いのブラウザはオーディオに対応していません。",
+      "soundFailed": "このブラウザではサウンドを開始できませんでした。",
+      "pause": "一時停止",
+      "resume": "再開",
+      "replay": "最初から",
+      "pauseTitle": "自動再生を一時停止",
+      "resumeTitle": "自動再生を再開",
+      "replayTitle": "最初から再生",
+      "close": "閉じる",
+      "closeAria": "Wrappedを閉じる",
+      "prev": "前へ",
+      "next": "次へ",
+      "prevAria": "前のスライド",
+      "nextAria": "次のスライド",
+      "counter": "{current} / {total}",
+      "hint": "スペースで一時停止 · ← →",
+      "progressGroup": "まとめの進行状況",
+      "goToSlide": "スライド{index}へ移動: {label}",
+      "slideAria": "スライド {index} / {total}: {label}"
+    },
+    "prompt": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "title": "Last.fmのユーザー名は？",
+      "subtitle": "{year}年のまとめを作成するためにユーザー名を入力してください。言語とテーマ以外は保存されません。",
+      "cta": "まとめを作成",
+      "foot": "公開プロフィール · データはメモリ内のみ"
+    },
+    "loading": {
+      "eyebrow": "{year}年を取得中",
+      "title": "まとめを作成中",
+      "subtitle": "@{username} の {range} の年間チャートと月別データを取得しています。",
+      "user": "ユーザーを確認中...",
+      "userDetail": "user.getInfo · 1回呼び出し",
+      "charts": "年間および四半期チャートを取得中...",
+      "chartsDetail": "集計チャート {done} / {total}",
+      "months": "月別データと聴取時間のサンプルを読み込み中...",
+      "monthsDetail": "{done} / {total} か月",
+      "durations": "再生時間を推定中...",
+      "durationsDetail": "曲の長さを確認中...",
+      "images": "ジャケットと写真を取得中...",
+      "imagesDetail": "Last.fm + Deezer + ジオメトリックアート",
+      "rateLimit": "リクエスト枠を待機中（{seconds}秒）...",
+      "rateLimitWarn": "一時的な上限に達しました。進行状況を保ったままリセットを待っています。",
+      "cancel": "取得をキャンセル",
+      "foot": "集計チャート · 約25回の呼び出し"
+    },
+    "error": {
+      "eyebrow": "作成できませんでした",
+      "privateTitle": "非公開のスクロブル",
+      "emptyTitle": "スクロブルが見つかりません",
+      "genericTitle": "まとめを読み込めませんでした",
+      "rateLimitTitle": "一時的な上限に達しました",
+      "retry": "別のユーザーを試す",
+      "back": "ホームに戻る",
+      "foot": "ログイン不要 · 保存なし"
+    },
+    "partialBadge": "一部まとめ · 1ブロック上限250ページ",
+    "startedAfterNote": "{date}から",
+    "slides": {
+      "cover": {
+        "label": "表紙",
+        "eyebrow": "Sound Wrapped · {year}",
+        "title": "あなたの音楽の1年。",
+        "subtitle": "{range}の記録。聴いた曲、繰り返した曲、新しい発見をひとつのまとめに。",
+        "storiesChip": "{count}本のストーリー",
+        "hint": "スワイプ、中央タップで一時停止、または ← →"
+      },
+      "total": {
+        "label": "合計",
+        "eyebrowOngoing": "今年これまでの記録",
+        "eyebrowClosed": "今年の総まとめ",
+        "unit": "{year}年のスクロブル",
+        "hours": "時間再生",
+        "fullDays": "日分の音楽",
+        "perDay": "スクロブル / 日",
+        "musicPerDay": "/ 日の音楽",
+        "sub": "{year}年に聴いたのは{uniqueArtists}組のアーティスト、{uniqueTracks}曲でした。"
+      },
+      "artist": {
+        "label": "今年のアーティスト",
+        "eyebrow": "あなたの今年のアーティスト",
+        "marquee": "今年のアーティスト · {artist} · {totalArtists}組中 #1 · {quarters}四半期で再生 ·",
+        "plays": "回再生",
+        "listening": "聴取時間",
+        "share": "今年の割合",
+        "quartersTitle": "{artist}を聴いた四半期",
+        "quartersRatio": "{quarters}/4",
+        "sub": "{year}年の4つの四半期のうち、{quarters}四半期で{artist}を聴きました。",
+        "badge": "{totalArtists}組中 #1"
+      },
+      "topArtists": {
+        "label": "トップアーティスト",
+        "eyebrow": "あなたのトップ5",
+        "title": "最もよく聴いたアーティスト",
+        "rowMeta": "今年の{share}% · {quarters}四半期",
+        "playsLabel": "{count}回再生",
+        "footer": "この5組で合計{plays}回再生、期間中の全再生の{share}%を占めています。"
+      },
+      "track": {
+        "label": "今年の1曲",
+        "eyebrow": "あなたの今年の1曲",
+        "sideA": "A面 · {year}",
+        "mostPlayed": "最も再生した曲",
+        "plays": "回再生",
+        "withTrack": "この曲との時間",
+        "ofArtist": "{artist}全体の",
+        "routineCopy": "日おきのペースで再生（平均）。",
+        "routineBold": "もはや日課です。",
+        "badge": "{totalTracks}曲中 #1"
+      },
+      "topTracks": {
+        "label": "トップ楽曲",
+        "eyebrow": "あなたのトップ5",
+        "title": "何度もリピートした曲",
+        "playsLabel": "{count}回再生",
+        "footer": "{year}年に聴いたのは{totalTracks}曲。その中でも特に戻ってきた5曲です。"
+      },
+      "topAlbums": {
+        "label": "トップアルバム",
+        "eyebrow": "今年のアルバム",
+        "title": "最もよく回したアルバム",
+        "playsLabel": "{count}回再生",
+        "styleAlbum": "アルバム派",
+        "styleSingle": "単曲派",
+        "styleBalanced": "アルバムも単曲も",
+        "footer": "{year}年に聴いたアルバムは{totalAlbums}枚。この5枚がリピートの中心でした。"
+      },
+      "seasons": {
+        "label": "1年のフェーズ",
+        "eyebrow": "タイムライン",
+        "title": "{year}年の4つのフェーズ",
+        "quarterLabel": "Q{quarter}",
+        "playsLabel": "{count}回再生",
+        "sub": "各四半期のサウンドトラックを牽引したアーティストです。",
+        "footer": "{year}年の四半期ランキング"
+      },
+      "months": {
+        "label": "月別",
+        "eyebrow": "月ごとの1年",
+        "peakLabel": "最も聴いた月",
+        "scrobbles": "スクロブル",
+        "chartAria": "{year}年の月別スクロブルグラフ。ピークは{month}で{count}スクロブルでした。",
+        "note": "期間に応じた月平均 · バーは同一スケール",
+        "aboveAvg": "月平均より高い",
+        "monthShare": "{month}だけで今年の",
+        "footer": "最も再生ボタンを押したのは{month}で、{count}回でした。"
+      },
+      "heatmap": {
+        "label": "リスニングマップ",
+        "eyebrow": "あなたのリスニングマップ",
+        "goldenHour": "ゴールデンアワー",
+        "hourSuffix": "{hour}時",
+        "goldenCopy": "のスクロブルがこの時間帯",
+        "gridAria": "曜日と時間帯別のリスニングヒートマップ。ピークは{day}の{hour}時です。",
+        "less": "少",
+        "more": "多",
+        "byShift": "時間帯別の傾向",
+        "peakHours": "ピーク時間帯",
+        "shifts": {
+          "dawn": "深夜・早朝",
+          "morning": "午前",
+          "afternoon": "午後",
+          "night": "夜"
+        },
+        "lateNight": "22時〜0時",
+        "favoriteDay": "お気に入りの曜日 · サンプルの{share}%",
+        "summary": "公式{day}ナイトオウル。ピークは{day}の{hour}時で、全再生の{nightShare}%が18時〜0時に集中しています。",
+        "footer": "{sample}スクロブルのサンプル · ローカル時刻"
+      },
+      "curiosities": {
+        "label": "音楽の一途さ",
+        "eyebrow": "集中度とバリエーション",
+        "title": "数字で見る1年",
+        "accent": "（とクセ）",
+        "halfYearK": "1年の半分",
+        "halfYearUnit": "組",
+        "halfYearNote": "このアーティスト数だけで再生の50%を占めました",
+        "artistsK": "聴いたアーティスト数",
+        "artistsNote": "あなたの1年に登場",
+        "tracksK": "聴いた曲数",
+        "tracksNote": "期間中に再生",
+        "albumsK": "聴いたアルバム数",
+        "albumsNote": "{year}年に再生",
+        "top5K": "トップ5の占有率",
+        "top5Note": "全再生に占める割合",
+        "sub": "お気に入りを繰り返しつつ、新しい名前も探求したバランスです。",
+        "footerBold": "傾向:",
+        "footerText": "お気に入りへの忠誠心と、動き続けるカタログ。"
+      },
+      "discoveries": {
+        "label": "新しい発見",
+        "eyebrow": "カタログの新顔",
+        "title": "{year}年に出会ったアーティスト",
+        "rankBadge": "年間 #{rank}",
+        "playsLabel": "{count}回再生",
+        "sub": "Last.fmの再生履歴がほぼ今年から始まった、トップ25内のアーティストです。",
+        "footer": "全期間の履歴との比較"
+      },
+      "fun": {
+        "eyebrow": "ユニークな記録 · {index} / {total}",
+        "bookends": {
+          "label": "始まりと終わり",
+          "title": "最初の1曲から最後の1曲まで",
+          "firstTag": "最初の再生",
+          "lastRecent": "最新の再生",
+          "lastClosed": "最後の再生",
+          "bridge": "{days}日後 · {plays}回再生",
+          "subOngoing": "{firstDate}の最初の1曲から{lastDate}の最新再生まで。今年の音はまだ続いています。",
+          "subClosed": "年明け直後から鳴り始め、12月の最後の数分まで音楽が寄り添いました。",
+          "footer": "{range} · ローカル時刻"
+        },
+        "onetime": {
+          "label": "一度きりの出会い",
+          "title": "一度きりの出会い",
+          "unit": "1回だけスクロブルしたアーティスト",
+          "left": "1スクロブル",
+          "right": "それきり戻らず",
+          "sub": "聴いた{totalArtists}組のうち、{pct}%は一度きりの通過でした。",
+          "footer": "{range} · カタログ探索"
+        },
+        "insomnia": {
+          "label": "認定夜更かし",
+          "title": "認定夜更かし",
+          "window": "の再生が深夜帯",
+          "peak": "0時〜5時 · ピークは{hour}時",
+          "rhythm": "24時間のリズム",
+          "highlight": "0時〜5時を強調",
+          "sub": "深夜の常連：街が眠りについても、イヤホンはまだ起きている。",
+          "footer": "{sample}スクロブルのサンプル · 0時〜5時"
+        },
+        "duo": {
+          "label": "本命 × 一時の恋",
+          "title": "本命 × 一時の恋",
+          "serious": "真剣交際",
+          "loyalty": "一途さ",
+          "quartersSlash": "/4四半期",
+          "fling": "一時の夢中",
+          "onlyIn": "{quarter}のみ",
+          "plays": "回再生",
+          "sub": "1年を共に歩むアーティストもいれば、1四半期を独占する熱狂もあります。",
+          "footer": "{range} · 四半期ごとの登場"
+        },
+        "surto": {
+          "label": "大爆発",
+          "title": "{month}の大爆発",
+          "aboveAvg": "月平均を上回る",
+          "peakTitle": "{month}がハイライト",
+          "peakSubtitle": "全期間の{share}%を占めました",
+          "scrobbles": "スクロブル",
+          "sub": "音量を最大にして聴きまくった時期があったとすれば、それは{month}でした。",
+          "footer": "比例平均からの偏差"
+        },
+        "virada": {
+          "label": "大逆転",
+          "title": "1年のターンアラウンド",
+          "q1Leader": "Q1首位 ·",
+          "q1": "Q1",
+          "q4": "Q4",
+          "plays": "回再生",
+          "q1Chip": "Q1 · #1",
+          "q2Chip": "Q2",
+          "q3Chip": "Q3",
+          "q4Chip": "Q4 · 0",
+          "subOngoing": "{artist}はQ1の首位でしたが、Q4は今のところ再生ゼロです。",
+          "subClosed": "{artist}はQ1の首位でしたが、Q4はゼロ。年末は一度も再生しませんでした。",
+          "footer": "Q1 → Q4 比較 · 四半期チャート"
+        }
+      },
+      "final": {
+        "label": "最終カード",
+        "eyebrow": "カードの準備ができました",
+        "title": "あなたの{year}年を持ち歩こう。",
+        "showUsername": "ユーザー名を表示",
+        "meta": "1080×1920 · ストーリーズに最適",
+        "replay": "最初から見る ↺"
+      }
+    }
   }
 }

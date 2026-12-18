@@ -3,7 +3,9 @@
     "title": "Sound Capsule — 你的 Last.fm 声音胶囊",
     "description": "把你的 Last.fm 收听记录变成一张可直接分享的 1080×1920 竖版卡片。无需登录、无需数据库，也不会存储你的个人资料。",
     "ogTitle": "适用于 Last.fm 的 Sound Capsule",
-    "ogDescription": "你的音乐回顾，一张 1080×1920 卡片，随时分享到快拍。"
+    "ogDescription": "你的音乐回顾，一张 1080×1920 卡片，随时分享到快拍。",
+    "wrappedTitle": "Sound Wrapped {year} · Sound Capsule",
+    "wrappedDescription": "你在 Sound Capsule 上的 Last.fm 音乐年度回顾：歌手、歌曲、月份、听歌习惯，以及可分享的 1080×1920 卡片。"
   },
   "Header": {
     "skip": "跳到表单",
@@ -57,8 +59,8 @@
     },
     "estimate": {
       "label": "预计用时（≈）",
-      "short": "前 50 首取真实时长 + 其余按 3.5 分钟估算。",
-      "tooltip": "Last.fm 不提供总收听时长。我们通过 track.getInfo 查询约 50 首播放最多的歌曲，其余歌曲或没有时长的歌曲按 3.5 分钟估算。显示的数值为近似值。",
+      "short": "前 15 首取真实时长 + 其余按 3.5 分钟估算。",
+      "tooltip": "Last.fm 不提供总收听时长。我们通过 track.getInfo 查询约 15 首播放最多的歌曲，其余歌曲或没有时长的歌曲按 3.5 分钟估算。显示的数值为近似值。",
       "details": "真实时长 {known} 首 · 估算 {fallback} 首。"
     },
     "progress": {
@@ -78,7 +80,7 @@
       "invalid_user": "在 Last.fm 上找不到该用户。",
       "private": "该用户的收听记录已设为私密。请在 Last.fm 开启“显示最近收听”后重试。",
       "no_scrobbles": "该时间段内没有收听记录。",
-      "rate_limit": "Last.fm 请求过于频繁，请稍候片刻再试。",
+      "rate_limit": "Sound Capsule 是一个免费项目，目前我们已达到 Last.fm API 的请求限制。请等待几分钟后再试。",
       "network": "网络连接失败，请检查网络后重试。",
       "missing_api_key": "服务器缺少 Last.fm API 密钥（LASTFM_API_KEY）。",
       "server_error": "Last.fm 暂时不可用，请稍后再试。",
@@ -130,5 +132,303 @@
     "title": "出错了",
     "description": "暂时无法加载此页面，请稍后重试。",
     "retry": "重试"
+  },
+  "Wrapped": {
+    "banner": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "titleOngoing": "从 1 月 1 日到今天，你的音乐之年。",
+      "titleClosed": "从第一首到最后一首，你的 {year} 音乐之旅。",
+      "subtitle": "回顾你在 {year} 年的歌手、歌曲、月份与听歌习惯，还有一张随时分享到快拍的卡片。",
+      "cta": "打开年度回顾",
+      "dismiss": "隐藏 Wrapped 横幅",
+      "reopen": "Wrapped {year}",
+      "cardScrobbles": "{year} 年收听记录",
+      "cardArtist": "年度歌手",
+      "cardYearLabel": "你的音乐之年"
+    },
+    "nav": {
+      "brand": "Sound Wrapped",
+      "soundOn": "声音",
+      "soundOnTitle": "关闭声音",
+      "soundOffTitle": "开启声音",
+      "soundMutedToast": "声音已关闭。",
+      "soundEnabledToast": "声音已开启 · 轻柔氛围配乐与音效。",
+      "soundUnsupported": "你的浏览器不支持音频，将静音播放。",
+      "soundFailed": "无法在此浏览器中启动声音。",
+      "pause": "暂停",
+      "resume": "继续",
+      "replay": "重播",
+      "pauseTitle": "暂停自动播放",
+      "resumeTitle": "继续自动播放",
+      "replayTitle": "从头重播",
+      "close": "关闭",
+      "closeAria": "关闭 Wrapped",
+      "prev": "上一页",
+      "next": "下一页",
+      "prevAria": "上一张幻灯片",
+      "nextAria": "下一张幻灯片",
+      "counter": "{current} / {total}",
+      "hint": "空格暂停 · ← →",
+      "progressGroup": "年度回顾进度",
+      "goToSlide": "跳转到第 {index} 页：{label}",
+      "slideAria": "第 {index} 页，共 {total} 页：{label}"
+    },
+    "prompt": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "title": "你的 Last.fm 用户名是？",
+      "subtitle": "输入你的用户名即可生成 {year} 年度回顾。除语言和主题外，不会保存任何信息。",
+      "cta": "生成回顾",
+      "foot": "公开主页 · 仅在内存中处理"
+    },
+    "loading": {
+      "eyebrow": "正在获取 {year}",
+      "title": "正在生成你的年度回顾",
+      "subtitle": "正在为 @{username} 查询 {range} 的年度榜单与月份数据。",
+      "user": "正在检查用户...",
+      "userDetail": "user.getInfo · 1 次请求",
+      "charts": "正在查询年度和季度榜单...",
+      "chartsDetail": "已完成 {done} / {total} 份汇总榜单",
+      "months": "正在读取月份和收听时间样本...",
+      "monthsDetail": "{done} / {total} 个月",
+      "durations": "正在估算收听时长...",
+      "durationsDetail": "正在检查歌曲时长...",
+      "images": "正在获取封面与照片...",
+      "imagesDetail": "Last.fm + Deezer + 几何图形封面",
+      "rateLimit": "等待请求窗口（{seconds} 秒）...",
+      "rateLimitWarn": "已达临时请求上限，正在保留进度等待窗口重置。",
+      "cancel": "取消获取",
+      "foot": "汇总榜单 · 约 25 次请求"
+    },
+    "error": {
+      "eyebrow": "无法生成",
+      "privateTitle": "收听记录已设为私密",
+      "emptyTitle": "未找到收听记录",
+      "genericTitle": "加载年度回顾失败",
+      "rateLimitTitle": "已达临时上限",
+      "retry": "换个用户名试试",
+      "back": "返回首页",
+      "foot": "无需登录 · 不做存储"
+    },
+    "partialBadge": "部分回顾 · 每块上限 250 页",
+    "startedAfterNote": "始于 {date}",
+    "slides": {
+      "cover": {
+        "label": "封面",
+        "eyebrow": "Sound Wrapped · {year}",
+        "title": "你的音乐之年。",
+        "subtitle": "{range}。你听过的、单曲循环的、新发现的一切，汇成专属于你的年度回顾。",
+        "storiesChip": "{count} 个故事",
+        "hint": "滑动、轻点中央暂停，或使用 ← →"
+      },
+      "total": {
+        "label": "总览",
+        "eyebrowOngoing": "今年至今",
+        "eyebrowClosed": "完整年度",
+        "unit": "{year} 年收听记录",
+        "hours": "收听小时",
+        "fullDays": "整天都在听歌",
+        "perDay": "每日收听记录",
+        "musicPerDay": "每日听歌时长",
+        "sub": "{year} 年共听过 {uniqueArtists} 位不同歌手和 {uniqueTracks} 首不同歌曲。"
+      },
+      "artist": {
+        "label": "年度歌手",
+        "eyebrow": "你的年度歌手",
+        "marquee": "你的年度歌手 · {artist} · {totalArtists} 位歌手中第 1 · 陪伴 {quarters} 个季度 ·",
+        "plays": "次播放",
+        "listening": "沉浸聆听",
+        "share": "占全年",
+        "quartersTitle": "有 {artist} 的季度",
+        "quartersRatio": "{quarters}/4",
+        "sub": "{year} 年的 4 个季度中，你有 {quarters} 个季度听过 {artist}。",
+        "badge": "{totalArtists} 位歌手中 #1"
+      },
+      "topArtists": {
+        "label": "热门歌手",
+        "eyebrow": "你的 Top 5",
+        "title": "最常回到你耳边的歌手",
+        "rowMeta": "占全年 {share}% · {quarters} 个季度",
+        "playsLabel": "{count} 次播放",
+        "footer": "这五位合计播放 {plays} 次（占你该时段全部收听的 {share}%）。"
+      },
+      "track": {
+        "label": "年度歌曲",
+        "eyebrow": "你的年度歌曲",
+        "sideA": "A 面 · {year}",
+        "mostPlayed": "播放最多的单曲",
+        "plays": "次播放",
+        "withTrack": "陪伴这首歌",
+        "ofArtist": "占 {artist} 总播放",
+        "routineCopy": "天平均重播一次。",
+        "routineBold": "几乎成了日常。",
+        "badge": "{totalTracks} 首歌曲中 #1"
+      },
+      "topTracks": {
+        "label": "热门歌曲",
+        "eyebrow": "你的 Top 5",
+        "title": "你反复循环的歌曲",
+        "playsLabel": "{count} 次播放",
+        "footer": "{year} 年你共听过 {totalTracks} 首不同歌曲，这五首最常被你点开。"
+      },
+      "topAlbums": {
+        "label": "热门专辑",
+        "eyebrow": "你的年度唱片",
+        "title": "你循环最多的专辑",
+        "playsLabel": "{count} 次播放",
+        "styleAlbum": "整专派",
+        "styleSingle": "单曲派",
+        "styleBalanced": "整专单曲兼顾",
+        "footer": "{year} 年你听过 {totalAlbums} 张不同专辑，这五张领跑你的重播榜单。"
+      },
+      "seasons": {
+        "label": "年度阶段",
+        "eyebrow": "时间线",
+        "title": "你 {year} 年的 4 个阶段",
+        "quarterLabel": "Q{quarter}",
+        "playsLabel": "{count} 次播放",
+        "sub": "每个季度里主导你背景音乐的头号歌手。",
+        "footer": "{year} 年季度榜单"
+      },
+      "months": {
+        "label": "月份",
+        "eyebrow": "你的逐月轨迹",
+        "peakLabel": "听歌最多的月份",
+        "scrobbles": "次收听",
+        "chartAria": "{year} 年逐月收听记录柱状图。高峰是 {month}，共 {count} 次收听。",
+        "note": "按时段比例折算均值 · 同比例刻度",
+        "aboveAvg": "高于你的月均水平",
+        "monthShare": "仅 {month} 就占全年",
+        "footer": "{month} 是你按下播放键最多的一月：整整 {count} 次。"
+      },
+      "heatmap": {
+        "label": "听歌热力图",
+        "eyebrow": "你的听歌热力图",
+        "goldenHour": "你的黄金时段",
+        "hourSuffix": "{hour}点",
+        "goldenCopy": "的收听发生在这个小时",
+        "gridAria": "按星期和小时统计的听歌热力图。峰值出现在{day} {hour} 点。",
+        "less": "较少",
+        "more": "较多",
+        "byShift": "全天各时段",
+        "peakHours": "高峰时段",
+        "shifts": {
+          "dawn": "凌晨",
+          "morning": "上午",
+          "afternoon": "下午",
+          "night": "夜晚"
+        },
+        "lateNight": "22 点至午夜",
+        "favoriteDay": "最偏爱的日子 · 占样本 {share}%",
+        "summary": "官方认证的{day}夜猫子。最热时刻是{day} {hour} 点，全部听歌中有 {nightShare}% 发生在 18 点到午夜。",
+        "footer": "{sample} 条收听记录样本 · 本地时间"
+      },
+      "curiosities": {
+        "label": "听歌专一度",
+        "eyebrow": "集中度与多样性",
+        "title": "用数字看一年",
+        "accent": "（还有小执念）",
+        "halfYearK": "全年一半的播放",
+        "halfYearUnit": "位歌手",
+        "halfYearNote": "就撑起了你 50% 的播放量",
+        "artistsK": "位不同歌手",
+        "artistsNote": "走进了你的这一年",
+        "tracksK": "首不同歌曲",
+        "tracksNote": "在此时段内播放",
+        "albumsK": "张不同专辑",
+        "albumsNote": "在 {year} 年听过",
+        "top5K": "进入你的 Top 5",
+        "top5Note": "占你全部收听的比例",
+        "sub": "你在紧盯循环最爱与探索新名字之间的平衡。",
+        "footerBold": "解读：",
+        "footerText": "偏爱老面孔，曲库也在流动。"
+      },
+      "discoveries": {
+        "label": "年度新发现",
+        "eyebrow": "曲库新成员",
+        "title": "{year} 年走进你生活的新声音",
+        "rankBadge": "年度 #{rank}",
+        "playsLabel": "{count} 次播放",
+        "sub": "你 Top 25 中 Last.fm 听歌记录几乎是从今年才开始的歌手。",
+        "footer": "与你的历史听歌记录对比"
+      },
+      "fun": {
+        "eyebrow": "有趣的一面 · 第 {index} / {total} 项",
+        "bookends": {
+          "label": "开篇与终章",
+          "title": "从第一首到最后一首",
+          "firstTag": "第一次播放",
+          "lastRecent": "最近一次播放",
+          "lastClosed": "最后一次播放",
+          "bridge": "{days} 天 · {plays} 次播放后",
+          "subOngoing": "从 {firstDate} 的第一首，到 {lastDate} 的最近一首，这一年还在继续演奏。",
+          "subClosed": "跨年钟声刚过便响起第一段旋律，一直陪你到十二月的最后几分钟。",
+          "footer": "{range} · 本地时间"
+        },
+        "onetime": {
+          "label": "一面之缘",
+          "title": "一面之缘",
+          "unit": "仅听过一次的歌手",
+          "left": "1 次收听",
+          "right": "之后再未重逢",
+          "sub": "听过的 {totalArtists} 位歌手中，有 {pct}% 只与你擦肩而过一次。",
+          "footer": "{range} · 曲库探索"
+        },
+        "insomnia": {
+          "label": "认证失眠星人",
+          "title": "认证失眠星人",
+          "window": "的播放落在凌晨",
+          "peak": "0 点至 5 点 · 峰值 {hour} 点",
+          "rhythm": "24 小时节律",
+          "highlight": "高亮 0 点–5 点",
+          "sub": "深夜电台常客：当城市入睡时，你的耳机依然醒着。",
+          "footer": "{sample} 条收听记录样本 · 0 点–5 点区间"
+        },
+        "duo": {
+          "label": "长情陪伴 × 短暂心动",
+          "title": "长情陪伴 × 短暂心动",
+          "serious": "长情相守",
+          "loyalty": "忠诚度",
+          "quartersSlash": "/4 个季度",
+          "fling": "短暂热恋",
+          "onlyIn": "仅在 {quarter}",
+          "plays": "次播放",
+          "sub": "有的歌手陪你走过一整年，也有的上头只霸占短短一个季度。",
+          "footer": "{range} · 季度陪伴"
+        },
+        "surto": {
+          "label": "彻底上头",
+          "title": "{month} 听歌大爆发",
+          "aboveAvg": "高于你的月均值",
+          "peakTitle": "{month} 表现抢眼",
+          "peakSubtitle": "占整个统计时段 {share}%",
+          "scrobbles": "次收听",
+          "sub": "如果说有一段把音量拉满的狂热期，那一定是 {month}。",
+          "footer": "相对比例均值的偏差"
+        },
+        "virada": {
+          "label": "大反转",
+          "title": "年度大反转",
+          "q1Leader": "Q1 领跑 ·",
+          "q1": "Q1",
+          "q4": "Q4",
+          "plays": "次播放",
+          "q1Chip": "Q1 · #1",
+          "q2Chip": "Q2",
+          "q3Chip": "Q3",
+          "q4Chip": "Q4 · 0",
+          "subOngoing": "{artist} 曾领跑你的 Q1，但 Q4 至今为零：年末冲刺还没点开过一次。",
+          "subClosed": "{artist} 曾领跑你的 Q1，却在 Q4 归零：年底一次也没有再播放。",
+          "footer": "Q1 → Q4 对比 · 季度榜单"
+        }
+      },
+      "final": {
+        "label": "总结卡片",
+        "eyebrow": "你的卡片已就绪",
+        "title": "把你的 {year} 带在身边。",
+        "showUsername": "显示用户名",
+        "meta": "1080×1920 · 随时发快拍",
+        "replay": "再看一遍 ↺"
+      }
+    }
   }
 }

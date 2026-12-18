@@ -17,6 +17,28 @@ export function clearArtistImageCache(): void {
   artistImageCache.clear();
 }
 
+/** Downloads an allowed CDN image through `/api/image-proxy` as a `data:` URL. */
+export async function fetchProxiedImageAsDataUrl(
+  rawImageUrl: string,
+  signal?: AbortSignal,
+  fetcher: typeof fetch = fetch,
+): Promise<string | null> {
+  if (!rawImageUrl || signal?.aborted) return null;
+
+  try {
+    const proxiedUrl = `/api/image-proxy?url=${encodeURIComponent(rawImageUrl)}`;
+    const dataUrl = await fetchImageAsDataUrl(proxiedUrl, signal, fetcher);
+
+    if (typeof Image !== 'undefined') {
+      await preloadImage(dataUrl, signal);
+    }
+
+    return dataUrl;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveArtistImage(
   artist: string,
   signal?: AbortSignal,
@@ -40,12 +62,8 @@ export async function resolveArtistImage(
     const payload = (await response.json()) as { imageUrl?: unknown };
     if (typeof payload.imageUrl !== 'string' || !payload.imageUrl) return null;
 
-    const proxiedUrl = `/api/image-proxy?url=${encodeURIComponent(payload.imageUrl)}`;
-    const dataUrl = await fetchImageAsDataUrl(proxiedUrl, signal, fetcher);
-
-    if (typeof Image !== 'undefined') {
-      await preloadImage(dataUrl, signal);
-    }
+    const dataUrl = await fetchProxiedImageAsDataUrl(payload.imageUrl, signal, fetcher);
+    if (!dataUrl) return null;
 
     if (artistImageCache.size >= MAX_ARTIST_IMAGE_CACHE) {
       const oldestKey = artistImageCache.keys().next().value;

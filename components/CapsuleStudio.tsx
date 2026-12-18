@@ -40,6 +40,7 @@ import { SITE_HOST, SITE_URL } from '@/lib/site';
 import { getStudioSession, patchStudioSession, type StudioResultState } from '@/lib/studioSession';
 import { getSupportLink } from '@/lib/support';
 import { normalizeLastfmUsernameInput } from '@/lib/username';
+import { getWrappedSession, patchWrappedSession } from '@/lib/wrappedSession';
 import { CardCustomization } from './studio/CardCustomization';
 import { CustomRangeFields } from './studio/CustomRangeFields';
 import { PreviewPanel, type ExportState } from './studio/PreviewPanel';
@@ -171,6 +172,15 @@ export function CapsuleStudio() {
       showUsername,
       uploadedPhoto,
     });
+
+    const wrapped = getWrappedSession();
+    if (
+      wrapped.result &&
+      wrapped.username &&
+      wrapped.username.toLowerCase() !== username.trim().toLowerCase()
+    ) {
+      patchWrappedSession({ result: null, username: '' });
+    }
   }, [username, periodKind, customStart, customEnd, result, themeId, showUsername, uploadedPhoto]);
 
   // Abort any in-flight fetch if the component unmounts (e.g. locale change).

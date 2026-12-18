@@ -1,8 +1,10 @@
 import {
   aggregateScrobbles,
   estimateListeningTime,
+  normalizeName,
   topArtists,
   topTracks,
+  trackKey,
   type ArtistCount,
   type ListeningEstimate,
   type Scrobble,
@@ -11,14 +13,31 @@ import {
 import {
   DEFAULT_TRACK_DURATION_SECONDS,
   MAX_DURATION_LOOKUPS,
+  bucketRollingToUnix,
 } from '@/lib/periods';
 
+import {
+  aggregateWrappedFromCharts,
+  buildWrappedBlocks,
+  buildWrappedMonthWindows,
+  resolveWrappedWindow,
+  type WrappedChartAlbum,
+  type WrappedChartArtist,
+  type WrappedChartTrack,
+  type WrappedPlayMoment,
+  type WrappedQuarterArtists,
+  type WrappedSummary,
+} from '@/lib/wrapped';
+
 const API_PROXY = '/api/lastfm';
+const WRAPPED_API_PROXY = '/api/lastfm/wrapped';
+export const WRAPPED_PACER_INTERVAL_MS = 200;
+export const MAX_WRAPPED_DURATION_LOOKUPS = 1;
 export const PAGE_SIZE = 200;
 export const PAGE_CONCURRENCY = 3;
 export const DURATION_CONCURRENCY = 3;
 export const MAX_SCROBBLE_PAGES = 250;
-export const MIN_PRIORITY_DURATION_LOOKUPS = 20;
+export const MIN_PRIORITY_DURATION_LOOKUPS = 10;
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_DELAY_MS = 700;
 const USER_INFO_TTL_MS = 5 * 60 * 1000;
@@ -39,12 +58,19 @@ export type LastfmErrorCode =
 export class LastfmError extends Error {
   readonly code: LastfmErrorCode;
   readonly upstreamCode?: number;
+  readonly retryAfterSeconds?: number;
 
-  constructor(code: LastfmErrorCode, message: string, upstreamCode?: number) {
+  constructor(
+    code: LastfmErrorCode,
+    message: string,
+    upstreamCode?: number,
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.name = 'LastfmError';
     this.code = code;
     this.upstreamCode = upstreamCode;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -92,18 +118,106 @@ export interface FetchCapsuleOptions {
   maxDurationLookups?: number;
 }
 
+export type WrappedFetchProgress =
+  | { phase: 'user' }
+  | { phase: 'charts'; completed: number; total: number }
+  | { phase: 'months'; completed: number; total: number }
+  | { phase: 'durations'; completed: number; total: number }
+  | { phase: 'rate_limit'; retryAfterSeconds: number };
+
+export interface WrappedFetchResult {
+  user: LastfmUser;
+  summary: WrappedSummary;
+  estimate: ListeningEstimate;
+  truncated: boolean;
+}
+
+export interface FetchWrappedOptions {
+  username: string;
+  now?: Date;
+  signal?: AbortSignal;
+  onProgress?: (progress: WrappedFetchProgress) => void;
+  fetcher?: typeof fetch;
+  endpoint?: string;
+  retryBaseDelayMs?: number;
+  minRequestIntervalMs?: number;
+  pageConcurrency?: number;
+  durationConcurrency?: number;
+  fallbackDurationSeconds?: number;
+  maxDurationLookups?: number;
+  retryAfterScaleMs?: number;
+}
+
 interface UserInfoOptions {
   signal?: AbortSignal;
   fetcher?: typeof fetch;
+  endpoint?: string;
   retryBaseDelayMs?: number;
   pacer?: RequestPacer;
+  respectRetryAfter?: boolean;
+  retryAfterScaleMs?: number;
+  onRateLimitWait?: (seconds: number) => void;
+}
+
+interface RawRecentTrackImage {
+  '#text'?: unknown;
+  size?: unknown;
 }
 
 interface RawRecentTrack {
   name?: unknown;
   artist?: unknown;
+  image?: RawRecentTrackImage | RawRecentTrackImage[];
   '@attr'?: { nowplaying?: string | boolean };
   date?: { uts?: string | number };
+}
+
+const LASTFM_STAR_PLACEHOLDER = '2a96cbd8b46e442fc41c2b86b821562f';
+const LASTFM_IMAGE_SIZE_ORDER = ['extralarge', 'large', 'medium', 'small'] as const;
+
+export function extractLastfmTrackImage(
+  rawImages: RawRecentTrack['image'],
+): string | undefined {
+  const entries = asArray(rawImages);
+  if (entries.length === 0) return undefined;
+
+  const ranked = [...entries].sort((a, b) => {
+    const aSize = typeof a?.size === 'string' ? a.size.toLowerCase() : '';
+    const bSize = typeof b?.size === 'string' ? b.size.toLowerCase() : '';
+    const aIdx = LASTFM_IMAGE_SIZE_ORDER.indexOf(
+      aSize as (typeof LASTFM_IMAGE_SIZE_ORDER)[number],
+    );
+    const bIdx = LASTFM_IMAGE_SIZE_ORDER.indexOf(
+      bSize as (typeof LASTFM_IMAGE_SIZE_ORDER)[number],
+    );
+    return (aIdx === -1 ? 99 : aIdx) - (bIdx === -1 ? 99 : bIdx);
+  });
+
+  for (const entry of ranked) {
+    const rawUrl = asText(entry?.['#text']).trim();
+    if (!rawUrl || rawUrl.toLowerCase().includes(LASTFM_STAR_PLACEHOLDER)) continue;
+
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      continue;
+    }
+
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.username ||
+      parsed.password ||
+      parsed.port !== '' ||
+      parsed.hostname.toLowerCase() !== 'lastfm.freetls.fastly.net'
+    ) {
+      continue;
+    }
+
+    return parsed.toString();
+  }
+
+  return undefined;
 }
 
 interface RecentTracksPayload {
@@ -117,6 +231,46 @@ interface RecentTracksPayload {
   };
   error?: number | string;
   message?: string;
+}
+
+interface WeeklyArtistChartPayload {
+  weeklyartistchart?: {
+    artist?: Array<{ name?: unknown; '#text'?: unknown; playcount?: unknown }> | { name?: unknown; '#text'?: unknown; playcount?: unknown };
+  };
+}
+
+interface WeeklyTrackChartPayload {
+  weeklytrackchart?: {
+    track?: Array<{ name?: unknown; artist?: unknown; playcount?: unknown }> | { name?: unknown; artist?: unknown; playcount?: unknown };
+  };
+}
+
+interface WeeklyAlbumChartPayload {
+  weeklyalbumchart?: {
+    album?: Array<{ name?: unknown; artist?: unknown; playcount?: unknown }> | { name?: unknown; artist?: unknown; playcount?: unknown };
+  };
+}
+
+interface TopArtistsPayload {
+  topartists?: {
+    '@attr'?: { total?: string | number };
+    artist?: Array<{ name?: unknown; playcount?: unknown }> | { name?: unknown; playcount?: unknown };
+  };
+}
+
+interface TopTracksPayload {
+  toptracks?: {
+    '@attr'?: { total?: string | number };
+    track?:
+      | Array<{ name?: unknown; artist?: unknown; duration?: unknown }>
+      | { name?: unknown; artist?: unknown; duration?: unknown };
+  };
+}
+
+interface TopAlbumsPayload {
+  topalbums?: {
+    '@attr'?: { total?: string | number };
+  };
 }
 
 interface UserInfoPayload {
@@ -282,23 +436,63 @@ function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function parseRetryAfterHeader(headerValue: string | null | undefined): number | undefined {
+  if (!headerValue) return undefined;
+  const numeric = Number(headerValue.trim());
+  if (Number.isFinite(numeric) && numeric > 0) {
+    return Math.ceil(numeric);
+  }
+  const timestamp = Date.parse(headerValue);
+  if (Number.isFinite(timestamp)) {
+    const diffSeconds = Math.ceil((timestamp - Date.now()) / 1000);
+    return diffSeconds > 0 ? diffSeconds : 1;
+  }
+  return undefined;
+}
+
 async function withRetries<T>(
   task: () => Promise<T>,
-  options: { signal?: AbortSignal; baseDelayMs?: number; attempts?: number },
+  options: {
+    signal?: AbortSignal;
+    baseDelayMs?: number;
+    attempts?: number;
+    respectRetryAfter?: boolean;
+    maxRateLimitWaits?: number;
+    retryAfterScaleMs?: number;
+    onRateLimitWait?: (seconds: number) => void;
+  },
 ): Promise<T> {
   const attempts = options.attempts ?? MAX_ATTEMPTS;
   const baseDelayMs = options.baseDelayMs ?? RETRY_BASE_DELAY_MS;
+  const maxRateLimitWaits = options.maxRateLimitWaits ?? 6;
+  const retryAfterScaleMs = options.retryAfterScaleMs ?? 1000;
+  let rateLimitWaits = 0;
 
-  for (let attempt = 0; ; attempt += 1) {
+  for (let attempt = 0; ; ) {
     if (options.signal?.aborted) throw cancelledError();
 
     try {
       return await task();
     } catch (error) {
       if (isAbortError(error) || options.signal?.aborted) throw cancelledError();
+
+      if (
+        options.respectRetryAfter &&
+        error instanceof LastfmError &&
+        error.code === 'rate_limit' &&
+        rateLimitWaits < maxRateLimitWaits
+      ) {
+        rateLimitWaits += 1;
+        const waitSeconds = Math.min(Math.max(error.retryAfterSeconds ?? 5, 1), 65);
+        options.onRateLimitWait?.(waitSeconds);
+        await abortableDelay(waitSeconds * retryAfterScaleMs, options.signal);
+        continue;
+      }
+
       if (!isRetryable(error) || attempt >= attempts - 1) throw normalizeError(error);
 
       const delay = Math.min(baseDelayMs * 2 ** attempt, 8_000);
+      attempt += 1;
       await abortableDelay(delay, options.signal);
     }
   }
@@ -328,7 +522,7 @@ class RequestPacer {
 
 async function callProxy<T>(
   params: Record<string, string | number>,
-  options: { signal?: AbortSignal; fetcher?: typeof fetch; pacer?: RequestPacer },
+  options: { signal?: AbortSignal; fetcher?: typeof fetch; pacer?: RequestPacer; endpoint?: string },
 ): Promise<T> {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -338,10 +532,11 @@ async function callProxy<T>(
   await options.pacer?.wait(options.signal);
 
   const fetcher = options.fetcher ?? fetch;
+  const endpoint = options.endpoint ?? API_PROXY;
   let response: Response;
 
   try {
-    response = await fetcher(`${API_PROXY}?${search.toString()}`, {
+    response = await fetcher(`${endpoint}?${search.toString()}`, {
       signal: options.signal,
       headers: { Accept: 'application/json' },
     });
@@ -351,7 +546,8 @@ async function callProxy<T>(
   }
 
   if (response.status === 429) {
-    throw new LastfmError('rate_limit', 'Last.fm rate limit reached.', 29);
+    const retryAfterSeconds = parseRetryAfterHeader(response.headers?.get('retry-after'));
+    throw new LastfmError('rate_limit', 'Last.fm rate limit reached.', 29, retryAfterSeconds);
   }
 
   let payload: ({ error?: unknown; message?: string } & Record<string, unknown>) | null = null;
@@ -411,12 +607,20 @@ export async function fetchUserInfo(
     () =>
       callProxy<UserInfoPayload>(
         { method: 'user.getInfo', user: trimmed },
-        { signal: options.signal, fetcher: options.fetcher, pacer: options.pacer },
+        {
+          signal: options.signal,
+          fetcher: options.fetcher,
+          pacer: options.pacer,
+          endpoint: options.endpoint,
+        },
       ),
     {
       signal: options.signal,
       baseDelayMs: options.retryBaseDelayMs,
       attempts: MAX_ATTEMPTS,
+      respectRetryAfter: options.respectRetryAfter,
+      retryAfterScaleMs: options.retryAfterScaleMs,
+      onRateLimitWait: options.onRateLimitWait,
     },
   );
 
@@ -454,7 +658,12 @@ function parseScrobbles(tracks: readonly RawRecentTrack[]): Scrobble[] {
     const artist = asText(track.artist).trim();
     if (!name || !artist) continue;
 
-    scrobbles.push({ name, artist });
+    const rawUts = asNumber(track.date?.uts);
+    const imageUrl = extractLastfmTrackImage(track.image);
+    const item: Scrobble = { name, artist };
+    if (rawUts > 0) item.uts = rawUts;
+    if (imageUrl) item.imageUrl = imageUrl;
+    scrobbles.push(item);
   }
 
   return scrobbles;
@@ -466,17 +675,24 @@ interface RecentTracksPage {
   totalScrobbles: number;
 }
 
+interface ScrobbleRangeOptions {
+  signal?: AbortSignal;
+  fetcher?: typeof fetch;
+  endpoint?: string;
+  retryBaseDelayMs?: number;
+  pacer?: RequestPacer;
+  respectRetryAfter?: boolean;
+  retryAfterScaleMs?: number;
+  onRateLimitWait?: (seconds: number) => void;
+}
+
 async function fetchRecentTracksPage(
   username: string,
   page: number,
   from: number,
   to: number,
-  options: {
-    signal?: AbortSignal;
-    fetcher?: typeof fetch;
-    retryBaseDelayMs?: number;
-    pacer?: RequestPacer;
-  },
+  options: ScrobbleRangeOptions,
+  limit = PAGE_SIZE,
 ): Promise<RecentTracksPage> {
   const payload = await withRetries(
     () =>
@@ -487,11 +703,22 @@ async function fetchRecentTracksPage(
           from,
           to,
           page,
-          limit: PAGE_SIZE,
+          limit,
         },
-        { signal: options.signal, fetcher: options.fetcher, pacer: options.pacer },
+        {
+          signal: options.signal,
+          fetcher: options.fetcher,
+          pacer: options.pacer,
+          endpoint: options.endpoint,
+        },
       ),
-    { signal: options.signal, baseDelayMs: options.retryBaseDelayMs },
+    {
+      signal: options.signal,
+      baseDelayMs: options.retryBaseDelayMs,
+      respectRetryAfter: options.respectRetryAfter,
+      retryAfterScaleMs: options.retryAfterScaleMs,
+      onRateLimitWait: options.onRateLimitWait,
+    },
   );
 
   const recent = payload.recenttracks;
@@ -515,19 +742,16 @@ async function fetchAllScrobbles(
   username: string,
   from: number,
   to: number,
-  options: {
-    signal?: AbortSignal;
-    fetcher?: typeof fetch;
+  options: ScrobbleRangeOptions & {
     onProgress?: (progress: FetchProgress) => void;
-    retryBaseDelayMs?: number;
     concurrency?: number;
-    pacer?: RequestPacer;
   },
-): Promise<Scrobble[]> {
+): Promise<{ scrobbles: Scrobble[]; truncated: boolean }> {
   const concurrency = options.concurrency ?? PAGE_CONCURRENCY;
   const firstPage = await fetchRecentTracksPage(username, 1, from, to, options);
 
   const allScrobbles: Scrobble[] = [...firstPage.scrobbles];
+  const truncated = firstPage.totalPages > MAX_SCROBBLE_PAGES;
   const totalPages = Math.min(firstPage.totalPages, MAX_SCROBBLE_PAGES);
   let completed = 1;
   let tracksFetched = firstPage.scrobbles.length;
@@ -550,7 +774,7 @@ async function fetchAllScrobbles(
     for (const scrobbles of pages) allScrobbles.push(...scrobbles);
   }
 
-  return allScrobbles;
+  return { scrobbles: allScrobbles, truncated };
 }
 
 async function runPool<T>(
@@ -600,11 +824,15 @@ async function fetchTrackDurations(
   options: {
     signal?: AbortSignal;
     fetcher?: typeof fetch;
+    endpoint?: string;
     onProgress?: (progress: FetchProgress) => void;
     retryBaseDelayMs?: number;
     concurrency?: number;
     maxLookups: number;
     pacer?: RequestPacer;
+    respectRetryAfter?: boolean;
+    retryAfterScaleMs?: number;
+    onRateLimitWait?: (seconds: number) => void;
   },
 ): Promise<Map<string, number | null>> {
   const candidates = selectTracksForDurationLookup(tracks, options.maxLookups);
@@ -640,9 +868,21 @@ async function fetchTrackDurations(
               track: track.name,
               autocorrect: 1,
             },
-            { signal: options.signal, fetcher: options.fetcher, pacer: options.pacer },
+            {
+              signal: options.signal,
+              fetcher: options.fetcher,
+              pacer: options.pacer,
+              endpoint: options.endpoint,
+            },
           ),
-        { signal: options.signal, baseDelayMs: options.retryBaseDelayMs, attempts: 3 },
+        {
+          signal: options.signal,
+          baseDelayMs: options.retryBaseDelayMs,
+          attempts: 3,
+          respectRetryAfter: options.respectRetryAfter,
+          retryAfterScaleMs: options.retryAfterScaleMs,
+          onRateLimitWait: options.onRateLimitWait,
+        },
       );
 
       const duration = asNumber(payload.track?.duration);
@@ -687,7 +927,7 @@ export async function fetchCapsule(options: FetchCapsuleOptions): Promise<Capsul
     pacer,
   });
 
-  const scrobbles = await fetchAllScrobbles(username, from, to, {
+  const { scrobbles } = await fetchAllScrobbles(username, from, to, {
     signal,
     fetcher,
     onProgress,
@@ -728,5 +968,426 @@ export async function fetchCapsule(options: FetchCapsuleOptions): Promise<Capsul
     topTracks: topTracks(aggregate.tracks),
     estimate,
     coverArtist: aggregate.artists[0]?.name ?? user.username,
+  };
+}
+
+async function callWrappedProxy<T>(
+  query: Record<string, string | number>,
+  options: ScrobbleRangeOptions,
+): Promise<T> {
+  return withRetries(
+    () =>
+      callProxy<T>(query, {
+        signal: options.signal,
+        fetcher: options.fetcher,
+        pacer: options.pacer,
+        endpoint: options.endpoint ?? WRAPPED_API_PROXY,
+      }),
+    {
+      signal: options.signal,
+      baseDelayMs: options.retryBaseDelayMs,
+      respectRetryAfter: options.respectRetryAfter,
+      retryAfterScaleMs: options.retryAfterScaleMs,
+      onRateLimitWait: options.onRateLimitWait,
+    },
+  );
+}
+
+async function fetchWeeklyArtistChart(
+  username: string,
+  from: number,
+  to: number,
+  options: ScrobbleRangeOptions,
+): Promise<WrappedChartArtist[]> {
+  const payload = await callWrappedProxy<WeeklyArtistChartPayload>(
+    { method: 'user.getWeeklyArtistChart', user: username, from, to },
+    options,
+  );
+  const items = asArray(payload.weeklyartistchart?.artist);
+  return items
+    .map((item) => ({
+      name: asText(item?.name ?? item?.['#text']).trim(),
+      count: asNumber(item?.playcount),
+    }))
+    .filter((item) => item.name.length > 0 && item.count > 0);
+}
+
+async function fetchWeeklyTrackChart(
+  username: string,
+  from: number,
+  to: number,
+  options: ScrobbleRangeOptions,
+): Promise<WrappedChartTrack[]> {
+  const payload = await callWrappedProxy<WeeklyTrackChartPayload>(
+    { method: 'user.getWeeklyTrackChart', user: username, from, to },
+    options,
+  );
+  const items = asArray(payload.weeklytrackchart?.track);
+  return items
+    .map((item) => ({
+      name: asText(item?.name).trim(),
+      artist: asText(item?.artist).trim(),
+      count: asNumber(item?.playcount),
+    }))
+    .filter((item) => item.name.length > 0 && item.artist.length > 0 && item.count > 0);
+}
+
+async function fetchWeeklyAlbumChart(
+  username: string,
+  from: number,
+  to: number,
+  options: ScrobbleRangeOptions,
+): Promise<WrappedChartAlbum[]> {
+  const payload = await callWrappedProxy<WeeklyAlbumChartPayload>(
+    { method: 'user.getWeeklyAlbumChart', user: username, from, to },
+    options,
+  );
+  const items = asArray(payload.weeklyalbumchart?.album);
+  return items
+    .map((item) => ({
+      name: asText(item?.name).trim(),
+      artist: asText(item?.artist).trim(),
+      count: asNumber(item?.playcount),
+    }))
+    .filter((item) => item.name.length > 0 && item.artist.length > 0 && item.count > 0);
+}
+
+async function fetchOverallTopArtists(
+  username: string,
+  options: ScrobbleRangeOptions,
+): Promise<WrappedChartArtist[]> {
+  const payload = await callWrappedProxy<TopArtistsPayload>(
+    { method: 'user.getTopArtists', user: username, period: 'overall', limit: 100, page: 1 },
+    options,
+  );
+  const items = asArray(payload.topartists?.artist);
+  return items
+    .map((item) => ({
+      name: asText(item?.name).trim(),
+      count: asNumber(item?.playcount),
+    }))
+    .filter((item) => item.name.length > 0 && item.count > 0);
+}
+
+async function fetchTopTracksDurations(
+  username: string,
+  options: ScrobbleRangeOptions,
+): Promise<{ durations: Map<string, number>; totalTracks: number }> {
+  const payload = await callWrappedProxy<TopTracksPayload>(
+    { method: 'user.getTopTracks', user: username, period: '12month', limit: 100, page: 1 },
+    options,
+  );
+  const durations = new Map<string, number>();
+  const items = asArray(payload.toptracks?.track);
+  for (const item of items) {
+    const name = asText(item?.name).trim();
+    const artist = asText(item?.artist).trim();
+    const durationSec = asNumber(item?.duration);
+    if (!name || !artist || !Number.isFinite(durationSec) || durationSec <= 0 || durationSec >= 36_000) {
+      continue;
+    }
+    const key = trackKey(artist, name);
+    if (!durations.has(key)) {
+      durations.set(key, Math.round(durationSec * 1000));
+    }
+  }
+  const totalTracks = asNumber(payload.toptracks?.['@attr']?.total);
+  return { durations, totalTracks };
+}
+
+async function fetchTopCount(
+  method: 'user.getTopArtists' | 'user.getTopAlbums',
+  username: string,
+  options: ScrobbleRangeOptions,
+): Promise<number> {
+  try {
+    if (method === 'user.getTopArtists') {
+      const payload = await callWrappedProxy<TopArtistsPayload>(
+        { method, user: username, period: '12month', limit: 1, page: 1 },
+        options,
+      );
+      return asNumber(payload.topartists?.['@attr']?.total);
+    }
+    const payload = await callWrappedProxy<TopAlbumsPayload>(
+      { method, user: username, period: '12month', limit: 1, page: 1 },
+      options,
+    );
+    return asNumber(payload.topalbums?.['@attr']?.total);
+  } catch (error) {
+    if (isLastfmError(error) && (error.code === 'cancelled' || error.code === 'private')) {
+      throw error;
+    }
+    return 0;
+  }
+}
+
+function toPlayMoment(scrobble: Scrobble | undefined): WrappedPlayMoment | null {
+  if (!scrobble || typeof scrobble.uts !== 'number' || scrobble.uts <= 0) return null;
+  return {
+    uts: scrobble.uts,
+    date: new Date(scrobble.uts * 1000),
+    track: scrobble.name,
+    artist: scrobble.artist,
+  };
+}
+
+/**
+ * Fetches the annual Sound Wrapped using Last.fm's server-aggregated chart
+ * endpoints, bulk top-track durations, and 12 monthly recentTracks pages that
+ * double as a stratified 2,400-scrobble sample (~25 calls total).
+ */
+export async function fetchWrapped(options: FetchWrappedOptions): Promise<WrappedFetchResult> {
+  const {
+    username,
+    now = new Date(),
+    signal,
+    onProgress,
+    fetcher,
+    endpoint = WRAPPED_API_PROXY,
+    retryAfterScaleMs = 1000,
+    maxDurationLookups = MAX_WRAPPED_DURATION_LOOKUPS,
+  } = options;
+
+  onProgress?.({ phase: 'user' });
+  const pacer = new RequestPacer(options.minRequestIntervalMs ?? WRAPPED_PACER_INTERVAL_MS);
+
+  const reqOpts: ScrobbleRangeOptions = {
+    signal,
+    fetcher,
+    endpoint,
+    retryBaseDelayMs: options.retryBaseDelayMs,
+    pacer,
+    respectRetryAfter: true,
+    retryAfterScaleMs,
+    onRateLimitWait: (seconds) =>
+      onProgress?.({ phase: 'rate_limit', retryAfterSeconds: seconds }),
+  };
+
+  const user = await fetchUserInfo(username, reqOpts);
+  const window = resolveWrappedWindow(now, user.registered);
+  const blocks = buildWrappedBlocks(window, now);
+  const monthWindows = buildWrappedMonthWindows(window, now);
+
+  if (blocks.length === 0 || monthWindows.length === 0) {
+    throw new LastfmError('no_scrobbles', 'No scrobbles found for the wrapped period.');
+  }
+
+  const windowFromUnix = Math.floor(window.start.getTime() / 1000);
+  const windowToUnix = window.isClosedYear
+    ? Math.floor(window.end.getTime() / 1000)
+    : bucketRollingToUnix(window.end);
+
+  // 1. Server-aggregated charts (yearly + bulk top tracks durations + quarterly + optional overall)
+  const includeOverall = !window.startedAfterJan1;
+  const totalCharts = 4 + (includeOverall ? 1 : 0) + blocks.length;
+  let chartsCompleted = 0;
+  const bumpChart = () => {
+    chartsCompleted += 1;
+    onProgress?.({ phase: 'charts', completed: chartsCompleted, total: totalCharts });
+  };
+
+  onProgress?.({ phase: 'charts', completed: 0, total: totalCharts });
+
+  const yearlyArtists = await fetchWeeklyArtistChart(user.username, windowFromUnix, windowToUnix, reqOpts);
+  bumpChart();
+  const yearlyTracks = await fetchWeeklyTrackChart(user.username, windowFromUnix, windowToUnix, reqOpts);
+  bumpChart();
+  const yearlyAlbums = await fetchWeeklyAlbumChart(user.username, windowFromUnix, windowToUnix, reqOpts);
+  bumpChart();
+
+  let topTrackDurations = new Map<string, number>();
+  let reportedUniqueTracks = 0;
+  try {
+    const topTracksResult = await fetchTopTracksDurations(user.username, reqOpts);
+    topTrackDurations = topTracksResult.durations;
+    reportedUniqueTracks = topTracksResult.totalTracks;
+  } catch (error) {
+    if (isLastfmError(error) && (error.code === 'cancelled' || error.code === 'private')) {
+      throw error;
+    }
+    topTrackDurations = new Map<string, number>();
+  }
+  bumpChart();
+
+  // Only query exact 12-month unique totals when weekly*Chart hits Last.fm's 1,000-item cap.
+  const reportedUniqueArtists =
+    yearlyArtists.length >= 990
+      ? await fetchTopCount('user.getTopArtists', user.username, reqOpts)
+      : 0;
+  const reportedUniqueAlbums =
+    yearlyAlbums.length >= 990
+      ? await fetchTopCount('user.getTopAlbums', user.username, reqOpts)
+      : 0;
+
+  let overallArtists: WrappedChartArtist[] = [];
+  if (includeOverall) {
+    try {
+      overallArtists = await fetchOverallTopArtists(user.username, reqOpts);
+    } catch (error) {
+      if (isLastfmError(error) && (error.code === 'cancelled' || error.code === 'private')) {
+        throw error;
+      }
+      overallArtists = [];
+    }
+    bumpChart();
+  }
+
+  const quarterlyArtists: WrappedQuarterArtists[] = [];
+  for (const block of blocks) {
+    const qArtists = await fetchWeeklyArtistChart(user.username, block.fromUnix, block.toUnix, reqOpts);
+    quarterlyArtists.push({ quarter: block.quarter, artists: qArtists });
+    bumpChart();
+  }
+
+  // 2. Exact monthly totals + stratified sample (up to 200 scrobbles per month)
+  const totalMonthCalls = monthWindows.length;
+  let monthsCompleted = 0;
+  const monthlyTotals = new Array<number>(12).fill(0);
+  const sampledScrobbles: Scrobble[] = [];
+  let lastPlay: WrappedPlayMoment | null = null;
+  let firstPlay: WrappedPlayMoment | null = null;
+  let firstActiveMonthIndex = -1;
+
+  onProgress?.({ phase: 'months', completed: 0, total: totalMonthCalls });
+
+  for (const mw of monthWindows) {
+    const res = await fetchRecentTracksPage(
+      user.username,
+      1,
+      mw.fromUnix,
+      mw.toUnix,
+      reqOpts,
+      PAGE_SIZE,
+    );
+    monthlyTotals[mw.monthIndex] = res.totalScrobbles;
+    sampledScrobbles.push(...res.scrobbles);
+
+    if (res.totalScrobbles > 0) {
+      const isFirstActive = firstActiveMonthIndex === -1;
+      if (isFirstActive) firstActiveMonthIndex = mw.monthIndex;
+
+      if (res.scrobbles.length > 0) {
+        const candidate = toPlayMoment(res.scrobbles[0]);
+        if (candidate && (!lastPlay || candidate.uts > lastPlay.uts)) {
+          lastPlay = candidate;
+        }
+        if (isFirstActive && res.totalScrobbles <= PAGE_SIZE) {
+          for (const s of res.scrobbles) {
+            const m = toPlayMoment(s);
+            if (m && (!firstPlay || m.uts < firstPlay.uts)) {
+              firstPlay = m;
+            }
+          }
+        }
+      }
+    }
+    monthsCompleted += 1;
+    onProgress?.({ phase: 'months', completed: monthsCompleted, total: totalMonthCalls });
+  }
+
+  const monthlySum = monthlyTotals.reduce((a, b) => a + b, 0);
+  if (monthlySum === 0 && yearlyArtists.length === 0 && yearlyTracks.length === 0) {
+    throw new LastfmError('no_scrobbles', 'No scrobbles found for the wrapped period.');
+  }
+
+  if (firstActiveMonthIndex !== -1 && !firstPlay) {
+    const firstMonthWindow = monthWindows.find((mw) => mw.monthIndex === firstActiveMonthIndex);
+    if (firstMonthWindow) {
+      const count = monthlyTotals[firstMonthWindow.monthIndex];
+      const lastPageNum = Math.max(1, Math.min(MAX_SCROBBLE_PAGES, Math.ceil(count / PAGE_SIZE)));
+      const firstPageRes = await fetchRecentTracksPage(
+        user.username,
+        lastPageNum,
+        firstMonthWindow.fromUnix,
+        firstMonthWindow.toUnix,
+        reqOpts,
+        PAGE_SIZE,
+      );
+      for (const s of firstPageRes.scrobbles) {
+        const m = toPlayMoment(s);
+        if (m && (!firstPlay || m.uts < firstPlay.uts)) {
+          firstPlay = m;
+        }
+      }
+    }
+  }
+
+  // 3. Bulk durations from user.getTopTracks + selective track.getInfo fallback
+  const tracksForEstimate: TrackCount[] = yearlyTracks.map((t) => ({
+    key: trackKey(t.artist, t.name),
+    name: t.name,
+    artist: t.artist,
+    count: t.count,
+  }));
+  const estimateTotal = Math.max(
+    monthlySum,
+    yearlyTracks.reduce((sum, t) => sum + t.count, 0),
+  );
+
+  const durations = new Map<string, number | null>(topTrackDurations);
+  const missingCandidates = tracksForEstimate
+    .slice(0, Math.max(0, maxDurationLookups))
+    .filter((track) => {
+      const existing = durations.get(track.key);
+      return !(typeof existing === 'number' && existing > 0);
+    });
+
+  if (missingCandidates.length > 0) {
+    const lookedUp = await fetchTrackDurations(missingCandidates, {
+      signal,
+      fetcher,
+      endpoint,
+      retryBaseDelayMs: options.retryBaseDelayMs,
+      concurrency: options.durationConcurrency,
+      maxLookups: missingCandidates.length,
+      pacer,
+      respectRetryAfter: true,
+      retryAfterScaleMs,
+      onRateLimitWait: (seconds) =>
+        onProgress?.({ phase: 'rate_limit', retryAfterSeconds: seconds }),
+      onProgress: (progress) => {
+        if (progress.phase === 'durations') onProgress?.(progress);
+      },
+    });
+    for (const [key, value] of lookedUp.entries()) {
+      durations.set(key, value);
+    }
+  } else {
+    onProgress?.({ phase: 'durations', completed: 0, total: 0 });
+  }
+
+  const estimate = estimateListeningTime(
+    tracksForEstimate,
+    durations,
+    estimateTotal,
+    {
+      fallbackSeconds: options.fallbackDurationSeconds ?? DEFAULT_TRACK_DURATION_SECONDS,
+      maxDurationLookups: Math.max(maxDurationLookups, tracksForEstimate.length),
+    },
+  );
+
+  const summary = aggregateWrappedFromCharts({
+    window,
+    yearlyArtists,
+    yearlyTracks,
+    yearlyAlbums,
+    reportedUniqueArtists,
+    reportedUniqueTracks,
+    reportedUniqueAlbums,
+    quarterlyArtists,
+    overallArtists,
+    monthlyTotals,
+    firstPlay,
+    lastPlay,
+    sampledScrobbles,
+    estimate,
+    durationsMs: durations,
+  });
+
+  return {
+    user,
+    summary,
+    estimate,
+    truncated: false,
   };
 }
