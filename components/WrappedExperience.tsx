@@ -849,6 +849,7 @@ export function WrappedExperience() {
             className={`icon-btn${!soundMuted ? ' is-on' : ''}`}
             onClick={handleToggleSound}
             title={!soundMuted ? t('nav.soundOnTitle') : t('nav.soundOffTitle')}
+            aria-label={!soundMuted ? t('nav.soundOnTitle') : t('nav.soundOffTitle')}
             aria-pressed={!soundMuted}
           >
             <span className="eq-mini" aria-hidden="true">
@@ -856,7 +857,23 @@ export function WrappedExperience() {
               <i />
               <i />
             </span>
-            <span>{t('nav.soundOn')}</span>
+            <span className="icon-mobile-only icon-sound-muted" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            </span>
+            <span className="btn-label">{t('nav.soundOn')}</span>
           </button>
 
           {view === 'ready' ? (
@@ -871,8 +888,20 @@ export function WrappedExperience() {
                     ? t('nav.resumeTitle')
                     : t('nav.pauseTitle')
               }
+              aria-label={
+                isFinalSlide
+                  ? t('nav.replayTitle')
+                  : paused
+                    ? t('nav.resumeTitle')
+                    : t('nav.pauseTitle')
+              }
             >
-              {isFinalSlide ? t('nav.replay') : paused ? t('nav.resume') : t('nav.pause')}
+              <span className="icon-mobile-only" aria-hidden="true">
+                {isFinalSlide ? '↺' : paused ? '▶' : '❚❚'}
+              </span>
+              <span className="btn-label">
+                {isFinalSlide ? t('nav.replay') : paused ? t('nav.resume') : t('nav.pause')}
+              </span>
             </button>
           ) : null}
 
@@ -882,7 +911,8 @@ export function WrappedExperience() {
             onClick={handleClose}
             aria-label={t('nav.closeAria')}
           >
-            × {t('nav.close')}
+            <span aria-hidden="true">×</span>
+            <span className="btn-label">{t('nav.close')}</span>
           </button>
         </div>
       </header>
