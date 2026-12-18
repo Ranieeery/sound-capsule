@@ -122,12 +122,12 @@ export function LocaleSwitcher() {
         aria-label={`${t('language')}: ${localeLabels[locale]}`}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onTriggerKeyDown}
-        className="flex min-h-11 touch-manipulation cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-fg hover:border-line-strong focus:border-accent sm:min-h-0"
+        className="locale-switcher-trigger flex min-h-11 touch-manipulation cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-fg hover:border-line-strong focus:border-accent sm:min-h-0"
       >
         <span className="font-mono text-[10px] tracking-wide text-muted">
           {localeShorts[locale]}
         </span>
-        <span className="max-w-[124px] truncate">{localeLabels[locale]}</span>
+        <span className="locale-switcher-label max-w-[124px] truncate">{localeLabels[locale]}</span>
         <ChevronIcon open={open} />
       </button>
 

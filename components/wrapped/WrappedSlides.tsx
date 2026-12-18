@@ -962,32 +962,30 @@ export function useWrappedSlides({
                       <span key={d}>{dayShort(d)}</span>
                     ))}
                   </div>
-                  <div className="heatmap-main">
-                    <div className="heatmap-grid" aria-hidden="true">
-                      {summary.heatmapCells.map((cell) => {
-                        const isPeak =
-                          cell.day === summary.peakCell.day && cell.hour === summary.peakCell.hour;
-                        return (
-                          <span
-                            key={`${cell.day}-${cell.hour}`}
-                            className={`hc${isPeak ? ' is-peak' : ''}`}
-                            style={
-                              {
-                                '--c': getHeatmapColor(cell.count, summary.maxCellCount),
-                                '--delay': `${cell.day * 18 + cell.hour * 9}ms`,
-                              } as CSSProperties
-                            }
-                          />
-                        );
-                      })}
-                    </div>
-                    <div className="heatmap-hours" aria-hidden="true">
-                      <span style={{ gridColumn: '1 / span 3' }}>0h</span>
-                      <span style={{ gridColumn: '7 / span 3' }}>6h</span>
-                      <span style={{ gridColumn: '13 / span 3' }}>12h</span>
-                      <span style={{ gridColumn: '19 / span 3' }}>18h</span>
-                      <span style={{ gridColumn: '22 / span 3', textAlign: 'right' }}>23h</span>
-                    </div>
+                  <div className="heatmap-grid" aria-hidden="true">
+                    {summary.heatmapCells.map((cell) => {
+                      const isPeak =
+                        cell.day === summary.peakCell.day && cell.hour === summary.peakCell.hour;
+                      return (
+                        <span
+                          key={`${cell.day}-${cell.hour}`}
+                          className={`hc${isPeak ? ' is-peak' : ''}`}
+                          style={
+                            {
+                              '--c': getHeatmapColor(cell.count, summary.maxCellCount),
+                              '--delay': `${cell.day * 18 + cell.hour * 9}ms`,
+                            } as CSSProperties
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="heatmap-hours" aria-hidden="true">
+                    <span style={{ gridColumn: '1 / span 3' }}>0h</span>
+                    <span style={{ gridColumn: '7 / span 3' }}>6h</span>
+                    <span style={{ gridColumn: '13 / span 3' }}>12h</span>
+                    <span style={{ gridColumn: '19 / span 3' }}>18h</span>
+                    <span style={{ gridColumn: '22 / span 3', textAlign: 'right' }}>23h</span>
                   </div>
                 </div>
                 <div className="heatmap-legend" aria-hidden="true">
