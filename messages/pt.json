@@ -3,7 +3,9 @@
     "title": "Sound Capsule — sua cápsula sonora do Last.fm",
     "description": "Transforme seus scrobbles do Last.fm em um card vertical 1080×1920 pronto para compartilhar. Sem login, sem banco de dados e sem armazenar seu perfil.",
     "ogTitle": "Sound Capsule para Last.fm",
-    "ogDescription": "Seu resumo musical em um card 1080×1920 pronto para os stories."
+    "ogDescription": "Seu resumo musical em um card 1080×1920 pronto para os stories.",
+    "wrappedTitle": "Sound Wrapped {year} · Sound Capsule",
+    "wrappedDescription": "Sua retrospectiva musical do Last.fm no Sound Capsule: artistas, faixas, meses, hábitos e card 1080×1920 para compartilhar."
   },
   "Header": {
     "skip": "Pular para o formulário",
@@ -57,8 +59,8 @@
     },
     "estimate": {
       "label": "Tempo estimado (≈)",
-      "short": "Duração real do top 50 + fallback de 3,5 min.",
-      "tooltip": "O Last.fm não fornece o tempo total ouvido. Consultamos track.getInfo para as ~50 faixas mais tocadas e usamos 3,5 min para as demais ou para faixas sem duração. O valor exibido é uma aproximação.",
+      "short": "Duração real do top 15 + fallback de 3,5 min.",
+      "tooltip": "O Last.fm não fornece o tempo total ouvido. Consultamos track.getInfo para as ~15 faixas mais tocadas e usamos 3,5 min para as demais ou para faixas sem duração. O valor exibido é uma aproximação.",
       "details": "{known} faixas com duração real · {fallback} com estimativa."
     },
     "progress": {
@@ -78,7 +80,7 @@
       "invalid_user": "Usuário não encontrado no Last.fm.",
       "private": "Os scrobbles desse usuário estão privados. Ative \"Mostrar audição recente\" no Last.fm e tente de novo.",
       "no_scrobbles": "Nenhum scrobble encontrado nesse período.",
-      "rate_limit": "O Last.fm limitou as requisições. Aguarde alguns instantes e tente novamente.",
+      "rate_limit": "O Sound Capsule é um projeto gratuito e, no momento, atingimos o limite de requisições permitido pela API do Last.fm. Aguarde alguns minutos e tente novamente.",
       "network": "Falha de conexão. Verifique sua internet e tente novamente.",
       "missing_api_key": "O servidor está sem a chave da API do Last.fm (LASTFM_API_KEY).",
       "server_error": "O Last.fm está indisponível agora. Tente novamente em instantes.",
@@ -130,5 +132,303 @@
     "title": "Algo deu errado",
     "description": "Não foi possível carregar esta página agora. Tente novamente em instantes.",
     "retry": "Tentar novamente"
+  },
+  "Wrapped": {
+    "banner": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "titleOngoing": "Seu ano em música, de 1º de janeiro até hoje.",
+      "titleClosed": "Seu {year} em música, do primeiro ao último play.",
+      "subtitle": "Uma retrospectiva com seus artistas, faixas, meses e hábitos de {year}, com um card pronto para os stories.",
+      "cta": "Abrir retrospectiva",
+      "dismiss": "Ocultar banner do Wrapped",
+      "reopen": "Wrapped {year}",
+      "cardScrobbles": "scrobbles em {year}",
+      "cardArtist": "artista do ano",
+      "cardYearLabel": "seu ano em música"
+    },
+    "nav": {
+      "brand": "Sound Wrapped",
+      "soundOn": "Som",
+      "soundOnTitle": "Desligar som",
+      "soundOffTitle": "Ligar som",
+      "soundMutedToast": "Som desligado.",
+      "soundEnabledToast": "Som ligado · trilha ambiente e efeitos sutis.",
+      "soundUnsupported": "Seu navegador não suporta áudio, então o som fica de fora.",
+      "soundFailed": "Não foi possível iniciar o som neste navegador.",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "replay": "Reouvir",
+      "pauseTitle": "Pausar progressão automática",
+      "resumeTitle": "Retomar progressão automática",
+      "replayTitle": "Reouvir do início",
+      "close": "Fechar",
+      "closeAria": "Fechar Wrapped",
+      "prev": "Anterior",
+      "next": "Próximo",
+      "prevAria": "Slide anterior",
+      "nextAria": "Próximo slide",
+      "counter": "{current} / {total}",
+      "hint": "espaço pausa · ← →",
+      "progressGroup": "Progresso da retrospectiva",
+      "goToSlide": "Ir para o slide {index}: {label}",
+      "slideAria": "Slide {index} de {total}: {label}"
+    },
+    "prompt": {
+      "eyebrow": "Sound Wrapped · {year}",
+      "title": "Qual é o seu Last.fm?",
+      "subtitle": "Informe seu usuário para gerar a retrospectiva de {year}. Nada é salvo além de idioma e tema.",
+      "cta": "Gerar retrospectiva",
+      "foot": "perfil público · dados em memória"
+    },
+    "loading": {
+      "eyebrow": "Buscando {year}",
+      "title": "Montando sua retrospectiva",
+      "subtitle": "Buscando gráficos anuais e meses de {range} para @{username}.",
+      "user": "Verificando usuário...",
+      "userDetail": "user.getInfo · 1 chamada",
+      "charts": "Consultando gráficos anuais e trimestrais...",
+      "chartsDetail": "{done} de {total} gráficos agregados",
+      "months": "Lendo meses e amostra de horários...",
+      "monthsDetail": "{done} de {total} meses",
+      "durations": "Estimando o tempo ouvido...",
+      "durationsDetail": "Conferindo durações das faixas...",
+      "images": "Buscando capas e fotos...",
+      "imagesDetail": "Last.fm + Deezer + arte geométrica",
+      "rateLimit": "Aguardando janela de requisições ({seconds}s)...",
+      "rateLimitWarn": "Limite temporário atingido. Aguardando a janela resetar sem perder o progresso.",
+      "cancel": "Cancelar busca",
+      "foot": "gráficos agregados · ~25 chamadas"
+    },
+    "error": {
+      "eyebrow": "Não foi possível gerar",
+      "privateTitle": "Scrobbles privados",
+      "emptyTitle": "Nenhum scrobble encontrado",
+      "genericTitle": "Falha ao carregar retrospectiva",
+      "rateLimitTitle": "Limite temporário atingido",
+      "retry": "Tentar outro usuário",
+      "back": "Voltar para o início",
+      "foot": "sem login · sem armazenamento"
+    },
+    "partialBadge": "Resumo parcial · limite de 250 págs/bloco",
+    "startedAfterNote": "desde {date}",
+    "slides": {
+      "cover": {
+        "label": "Capa",
+        "eyebrow": "Sound Wrapped · {year}",
+        "title": "Seu ano em música.",
+        "subtitle": "De {range}. O que você ouviu, repetiu e descobriu, em uma retrospectiva só sua.",
+        "storiesChip": "{count} histórias",
+        "hint": "arraste, toque no centro para pausar ou use ← →"
+      },
+      "total": {
+        "label": "Total",
+        "eyebrowOngoing": "Seu ano até hoje",
+        "eyebrowClosed": "Seu ano fechado",
+        "unit": "scrobbles em {year}",
+        "hours": "horas ouvidas",
+        "fullDays": "dias inteiros de música",
+        "perDay": "scrobbles por dia",
+        "musicPerDay": "de música por dia",
+        "sub": "Foram {uniqueArtists} artistas e {uniqueTracks} faixas diferentes em {year}."
+      },
+      "artist": {
+        "label": "Artista do ano",
+        "eyebrow": "Seu artista do ano",
+        "marquee": "Seu artista do ano · {artist} · #1 entre {totalArtists} artistas · presente em {quarters} trimestres ·",
+        "plays": "plays",
+        "listening": "ouvindo",
+        "share": "do seu ano",
+        "quartersTitle": "Trimestres com {artist}",
+        "quartersRatio": "{quarters}/4",
+        "sub": "Você ouviu {artist} em {quarters} dos 4 trimestres de {year}.",
+        "badge": "#1 entre {totalArtists} artistas"
+      },
+      "topArtists": {
+        "label": "Top artistas",
+        "eyebrow": "Seu top 5",
+        "title": "Os artistas que mais voltaram",
+        "rowMeta": "{share}% do ano · {quarters} trimestres",
+        "playsLabel": "{count} plays",
+        "footer": "Esses cinco somam {plays} plays ({share}% de tudo o que você ouviu no período)."
+      },
+      "track": {
+        "label": "Música do ano",
+        "eyebrow": "Sua música do ano",
+        "sideA": "lado A · {year}",
+        "mostPlayed": "sua faixa mais tocada",
+        "plays": "plays",
+        "withTrack": "com essa faixa",
+        "ofArtist": "do total de {artist}",
+        "routineCopy": "dias entre um play e outro, em média.",
+        "routineBold": "Praticamente uma rotina.",
+        "badge": "#1 entre {totalTracks} faixas"
+      },
+      "topTracks": {
+        "label": "Top músicas",
+        "eyebrow": "Seu top 5",
+        "title": "As faixas que você repetiu",
+        "playsLabel": "{count} plays",
+        "footer": "Foram {totalTracks} faixas diferentes em {year}. Essas cinco foram as que mais voltaram."
+      },
+      "topAlbums": {
+        "label": "Top álbuns",
+        "eyebrow": "Seus discos do ano",
+        "title": "Os álbuns que você mais girou",
+        "playsLabel": "{count} plays",
+        "styleAlbum": "Time álbum inteiro",
+        "styleSingle": "Time faixa solta",
+        "styleBalanced": "Entre álbum e single",
+        "footer": "Você ouviu {totalAlbums} álbuns diferentes em {year}. Estes cinco lideraram o replay."
+      },
+      "seasons": {
+        "label": "Fases do ano",
+        "eyebrow": "Linha do tempo",
+        "title": "As 4 fases do seu {year}",
+        "quarterLabel": "Q{quarter}",
+        "playsLabel": "{count} plays",
+        "sub": "O artista que comandou cada trimestre da sua trilha sonora.",
+        "footer": "rankings trimestrais de {year}"
+      },
+      "months": {
+        "label": "Meses",
+        "eyebrow": "Seu ano mês a mês",
+        "peakLabel": "Seu mês mais alto",
+        "scrobbles": "scrobbles",
+        "chartAria": "Gráfico de scrobbles por mês em {year}. {month} foi o mês de pico, com {count} scrobbles.",
+        "note": "média proporcional ao período · barras na mesma escala",
+        "aboveAvg": "acima da sua média mensal",
+        "monthShare": "do seu ano só em {month}",
+        "footer": "{month} foi o mês em que você mais apertou o play: {count} vezes."
+      },
+      "heatmap": {
+        "label": "Mapa de escuta",
+        "eyebrow": "Seu mapa de escuta",
+        "goldenHour": "Sua hora de ouro",
+        "hourSuffix": "{hour}h",
+        "goldenCopy": "dos seus scrobbles saem nessa hora",
+        "gridAria": "Mapa de calor de escuta por dia da semana e hora do dia. O pico é {day} às {hour} horas.",
+        "less": "menos",
+        "more": "mais",
+        "byShift": "Seu dia por turno",
+        "peakHours": "Horários de pico",
+        "shifts": {
+          "dawn": "Madrugada",
+          "morning": "Manhã",
+          "afternoon": "Tarde",
+          "night": "Noite"
+        },
+        "lateNight": "entre 22h e meia-noite",
+        "favoriteDay": "seu dia favorito · {share}% da amostra",
+        "summary": "Coruja oficial de {day}. O ponto mais quente é {day} às {hour}h, com {nightShare}% entre 18h e meia-noite.",
+        "footer": "amostra de {sample} scrobbles · fuso local"
+      },
+      "curiosities": {
+        "label": "Monogamia musical",
+        "eyebrow": "Concentração & variedade",
+        "title": "em números",
+        "accent": "(e hábitos)",
+        "halfYearK": "metade do seu ano",
+        "halfYearUnit": "artistas",
+        "halfYearNote": "bastaram para fazer 50% dos seus plays",
+        "artistsK": "artistas diferentes",
+        "artistsNote": "passaram pelo seu ano",
+        "tracksK": "faixas diferentes",
+        "tracksNote": "tocadas no período",
+        "albumsK": "álbuns diferentes",
+        "albumsNote": "ouvidos em {year}",
+        "top5K": "no seu top 5",
+        "top5Note": "de tudo que você ouviu",
+        "sub": "Seu equilíbrio entre repetir favoritos de perto e explorar novos nomes.",
+        "footerBold": "Leitura:",
+        "footerText": "fidelidade aos favoritos, catálogo em movimento."
+      },
+      "discoveries": {
+        "label": "Descobertas",
+        "eyebrow": "Novos no catálogo",
+        "title": "Quem entrou na sua vida em {year}",
+        "rankBadge": "#{rank} do ano",
+        "playsLabel": "{count} plays",
+        "sub": "Artistas do seu Top 25 cujo histórico no Last.fm começou praticamente este ano.",
+        "footer": "comparado ao seu histórico geral"
+      },
+      "fun": {
+        "eyebrow": "O lado engraçado · {index} de {total}",
+        "bookends": {
+          "label": "Abertura e encerramento",
+          "title": "Do primeiro ao último play",
+          "firstTag": "primeiro play",
+          "lastRecent": "play mais recente",
+          "lastClosed": "último play",
+          "bridge": "{days} dias · {plays} plays depois",
+          "subOngoing": "Do primeiro play em {firstDate} até o mais recente em {lastDate}. E o ano ainda segue tocando.",
+          "subClosed": "O ano abriu logo depois da virada e seguiu tocando até os últimos minutos de dezembro.",
+          "footer": "{range} · fuso local"
+        },
+        "onetime": {
+          "label": "Encontros de uma noite",
+          "title": "Encontros de uma noite",
+          "unit": "artistas com um único scrobble",
+          "left": "1 scrobble",
+          "right": "e nunca mais voltaram",
+          "sub": "De {totalArtists} artistas ouvidos, {pct}% passaram por aqui uma única vez.",
+          "footer": "{range} · catálogo explorado"
+        },
+        "insomnia": {
+          "label": "Insônia certificada",
+          "title": "Insônia certificada",
+          "window": "dos seus plays na madrugada",
+          "peak": "entre 0h e 5h · pico às {hour}h",
+          "rhythm": "ritmo em 24h",
+          "highlight": "destaque 0h–5h",
+          "sub": "Madrugada oficial: quando a cidade dorme, seus fones ainda estão ligados.",
+          "footer": "amostra de {sample} scrobbles · faixa 0h–5h"
+        },
+        "duo": {
+          "label": "Compromisso × caso passageiro",
+          "title": "Compromisso × caso passageiro",
+          "serious": "relacionamento sério",
+          "loyalty": "fidelidade",
+          "quartersSlash": "/4 trimestres",
+          "fling": "caso passageiro",
+          "onlyIn": "só em {quarter}",
+          "plays": "plays",
+          "sub": "Tem artista que atravessa o ano com você, e tem obsessão que domina um trimestre inteiro.",
+          "footer": "{range} · presença trimestral"
+        },
+        "surto": {
+          "label": "O surto",
+          "title": "O surto de {month}",
+          "aboveAvg": "acima da sua média mensal",
+          "peakTitle": "{month} em destaque",
+          "peakSubtitle": "representou {share}% de todo o período",
+          "scrobbles": "scrobbles",
+          "sub": "Se existiu uma temporada para colocar música no talo, ela aconteceu em {month}.",
+          "footer": "desvio da média proporcional"
+        },
+        "virada": {
+          "label": "A virada",
+          "title": "A virada do ano",
+          "q1Leader": "liderou o Q1 ·",
+          "q1": "Q1",
+          "q4": "Q4",
+          "plays": "plays",
+          "q1Chip": "Q1 · #1",
+          "q2Chip": "Q2",
+          "q3Chip": "Q3",
+          "q4Chip": "Q4 · 0",
+          "subOngoing": "{artist} liderou seu Q1 e zerou no Q4 até agora: nenhum play nessa reta final.",
+          "subClosed": "{artist} liderou seu Q1 e zerou no Q4: você terminou o ano sem dar um único play.",
+          "footer": "comparação Q1 → Q4 · gráficos trimestrais"
+        }
+      },
+      "final": {
+        "label": "Card final",
+        "eyebrow": "Seu card está pronto",
+        "title": "Leve seu {year} com você.",
+        "showUsername": "Mostrar usuário",
+        "meta": "1080×1920 · pronto para os stories",
+        "replay": "Reouvir ↺"
+      }
+    }
   }
 }

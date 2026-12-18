@@ -11,7 +11,7 @@ export const MAX_CUSTOM_RANGE_MONTHS = 3;
 export const DEFAULT_TRACK_DURATION_SECONDS = 210;
 
 /** Only the most scrobbled tracks get a real duration from track.getInfo. */
-export const MAX_DURATION_LOOKUPS = 50;
+export const MAX_DURATION_LOOKUPS = 15;
 
 /**
  * Rolling "to" timestamps are bucketed to 5-minute boundaries so repeated
